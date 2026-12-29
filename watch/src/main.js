@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createStage } from './stage.js';
+import { TIER, PHONE, alive, fail, note } from './tier.js';
 import { loadWatch } from './watch.js';
 import { createLevel } from './level.js';
 import { createAudio } from './audio.js';
@@ -20,7 +21,7 @@ const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, f) => a + (b - a) * f, ease = (f) => f * f * (3 - 2 * f);
 
 // Without WebGL, or if the model does not load, the same content becomes a normal page.
-function plain(e) { console.error(e); body.classList.add('plain'); body.dataset.phase = 'watch'; $$('[inert]').forEach((n) => (n.inert = false)); }
+function plain(e) { console.error(e); note('PLAIN', String(e?.stack || e)); alive(); body.classList.add('plain'); body.dataset.phase = 'watch'; $$('[inert]').forEach((n) => (n.inert = false)); }
 boot().catch(plain);
 
 // ------------------------------------------------------------------ poses
@@ -41,24 +42,35 @@ const KEYS = Object.keys(REST), filled = (p) => ({ ...REST, ...p });
 
 async function boot() {
   const t0 = { at: performance.now(), sec: new Date().getSeconds() }; // the second hand ticks from this moment
-  const stage = createStage($('#stage'), { mobile: coarse }), { scene, camera, world, post } = stage, final = post.uniforms;
+  if (!TIER) throw new Error('This device gets the normal page.');
+  const stage = createStage($('#stage'), { mobile: PHONE }), { scene, camera, post } = stage, final = post.uniforms;
   await document.fonts.load('700 20px Jost');
   // The room opens first. The watch loads behind it, and only the crown waits for it.
-  let watch = null, poses = null, gearPoses = null;
-  const ready = loadWatch({ cube: world.cube, renderer: stage.renderer, key: stage.key }, { mobile: coarse }).then(async (w) => {
-    watch = w; scene.add(w.root); w.root.add(bars);
+  let watch = null, world = null, poses = null, gearPoses = null;
+  // A phone opens the watch at once. The mission, and the old consoles that lead out of it, are for computers.
+  const slug = location.hash.slice(1), asked = $$('.project').findIndex((n) => n.id === `project-${slug}`), first = asked >= 0 ? FIRST : bySlug(slug), direct = PHONE || first > 0 || calm;
+  const loaded = (x) => { S.loaded = x; $('#load b').textContent = `${Math.round(x * 100)}%`; };
+  let slow = 0; const ready = (async () => {
+    await stage.breathe(); await stage.breathe(); world = await stage.openWorld(); note('world ready'); loaded(0.2);
+    const w = await loadWatch({ cube: world.cube, renderer: stage.renderer, key: stage.key }, { mobile: PHONE }); note('model ready'); loaded(0.35); if (PHONE) slow = setTimeout(() => fail('programs too slow'), 30000);
+    w.root.add(bars);
     poses = STOPS.map((s) => filled(POSE[s.section])); gearPoses = w.gears.map(({ base: b, view: d }) => filled({ ...POSE.project, d, fx: b.x, fy: b.y, fz: b.z, bx: b.x - 0.35, by: b.y + 3.05 }));
-    await stage.renderer.compileAsync(scene, camera);
-  });
+    // The programs of the watch, one small group after the other. The movement is hidden at first, so it comes last and nobody waits for it.
+    const inner = w.P.movement; inner.removeFromParent(); scene.add(w.root);
+    if (PHONE) w.root.visible = false;
+    const eye = camera, out = post.target; await stage.warm([scene], eye, out, (x) => loaded(0.35 + x * (direct ? 0.65 : 0.5) * 0.99)); note('watch programs ready');
+    if (!direct) for (const g of [1, 2, 3]) { w.generation(g); await stage.warm([w.root], eye, out); } w.generation(4); note('all generations ready'); loaded(1); clearTimeout(slow);
+    w.root.visible = true; watch = w; w.root.add(inner); stage.warm([inner], eye, out).then(() => note('movement programs ready'));
+  })();
   const barrel = gunBarrel(); scene.add(...barrel.meshes);
   const bars = yearRing(year.days), $day = $('#day'), dayText = $day.textContent; let dayShown = -2;
-  const level = createLevel(), audio = createAudio(() => ((performance.now() - t0.at) / 1000) % 1), laser = createLaser($('#beam'));
-  scene.add(camera); const type = bigType(camera), motes = dust(coarse ? 60 : 160); scene.add(motes.mesh);
+  const level = direct ? null : createLevel(), audio = createAudio(() => ((performance.now() - t0.at) / 1000) % 1), laser = createLaser($('#beam'));
+  scene.add(camera); const type = bigType(camera), motes = dust(PHONE ? 60 : 160); scene.add(motes.mesh);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x334455, 0); scene.add(hemi);
 
   // ---------------------------------------------------------------- state
   // phase: level -> wrist -> upgrade -> watch. In the watch phase, J is the place in the day and `sheet` can cover it.
-  const S = { phase: 'level', stop: 0, sheet: '', open: -1, wheelOut: -1, gen: 4, raise: 0, raiseTo: 0, crown: 0, crownTo: 0, flash: 0 };
+  const S = { phase: direct ? 'boot' : 'level', stop: 0, sheet: '', open: -1, wheelOut: -1, gen: 4, loaded: 0, raise: 0, raiseTo: 0, crown: 0, crownTo: 0, flash: 0 };
   const J = { pos: 0, v: 0, to: 0, idle: 0, dir: 0, off: 0, held: null, pose: 0 }; // while a hand is held, the watch keeps the pose of `pose`
   const keys = new Set(), pointer = { x: 0, y: 0, sx: 0, sy: 0, used: false };
   const cards = []; for (const n of $$('.card')) cards[+n.dataset.stop] = n;
@@ -142,7 +154,7 @@ async function boot() {
   function pause() { if (S.phase !== 'level') return; S.phase = 'wrist'; body.dataset.phase = 'wrist'; S.raiseTo = 1; audio.unlock(); audio.whoosh(0.8); $('#act').textContent = 'Enter the site'; mission.on = true; }
   const cur = filled(POSE.front), vel = Object.fromEntries(KEYS.map((k) => [k, 0])), sweep = { t: 9 };
   async function pull() {
-    if (S.phase !== 'wrist' || S.raise < 0.7) return; S.phase = 'upgrade'; body.dataset.phase = 'upgrade'; S.crownTo = 1; audio.crown(); await Promise.all([ready, wait(0.28)]);
+    if (S.phase !== 'wrist' || S.raise < 0.7 || S.loaded < 1) return; S.phase = 'upgrade'; body.dataset.phase = 'upgrade'; S.crownTo = 1; audio.crown(); await Promise.all([ready, wait(0.28)]);
     Object.assign(cur, fit(filled(POSE.front), {})); for (const k of KEYS) vel[k] = 0; t0.at = performance.now(); startSound();
     for (let g = 1; g <= 4; g++) { setGen(g); audio.generation(g); S.flash = g === 4 ? 0.7 : 0.3; buzz(12); if (g < 4) await wait(1); }
     enter(0);
@@ -154,7 +166,7 @@ async function boot() {
   function understood(e) { if (told || S.phase !== 'watch' || (e.type === 'keydown' && !e.code.startsWith('Arrow'))) return; told = true; localStorage.setItem('watch-told', '1'); $('#keys').classList.remove('on'); }
   for (const n of ['wheel', 'pointerdown', 'keydown']) addEventListener(n, understood, { passive: true });
   function enter(i) { tell(); S.phase = 'watch'; body.dataset.phase = 'watch'; S.crownTo = 0; setGen(4); sweep.t = calm ? 9 : 0; J.pos = J.to = i; J.idle = 9; S.stop = 0; measure(); arriveAt(i); if (i) rested(); }
-  async function skip() { if (S.phase === 'watch' || S.phase === 'upgrade') return; audio.unlock(); $('#skip').disabled = true; await ready; if (S.phase === 'watch' || S.phase === 'upgrade') return; startSound(); enter(0); }
+  async function skip() { if (S.phase === 'watch' || S.phase === 'upgrade') return; audio.unlock(); $('#skip').disabled = true; if (S.loaded < 1) $('#skip').textContent = 'Loading'; await ready; if (S.phase === 'watch' || S.phase === 'upgrade') return; startSound(); enter(0); }
   $('#skip').addEventListener('click', skip); $('#act').addEventListener('click', () => (S.phase === 'level' ? pause() : pull()));
 
   // ---------------------------------------------------------------- rail and ring of cards
@@ -270,6 +282,8 @@ async function boot() {
     return fit(goal, { near });
   }
   let prev = performance.now(), time = 0, wheelRun = 1, dPrev = 13, settled = true;
+  // On a phone the shadows follow in every second frame, or in every fourth while the watch rests.
+  let shade = 0; function shadows(on) { const map = stage.renderer.shadowMap; map.autoUpdate = on && !PHONE; if (on && PHONE && ++shade % (settled ? 4 : 2) === 0) map.needsUpdate = true; }
   function frame(ms) {
     requestAnimationFrame(frame); const raw = (ms - prev) / 1000; prev = ms; const dt = clamp(raw, 0.0005, 0.05); time += dt; window.__frames = (window.__frames || 0) + 1; if (time > 3) stage.pace(raw);
     const k4 = 1 - Math.exp(-dt * 4); pointer.sx += (pointer.x - pointer.sx) * k4; pointer.sy += (pointer.y - pointer.sy) * k4; S.flash *= Math.exp(-dt * 7); S.crown += (S.crownTo - S.crown) * (1 - Math.exp(-dt * 26)); final.uTime.value = time; final.uFlash.value = S.flash; const px = innerHeight * stage.ratio;
@@ -282,10 +296,10 @@ async function boot() {
         const n = calm ? 99 : Math.floor((time - 0.5) * 24), typed = (text, from) => text.slice(0, Math.max(0, n - from)), brief = a < 1 ? [['MISSION 1', 320, 215, 44, '#c9d2d8'], ['FIND OUT', 320, 275, 58, '#ffffff'], ['WHO VIDHAN IS', 320, 335, 58, '#ffffff']] : [['MISSION 1', 28, 50, 20, '#c9d2d8', 'left'], ['FIND OUT WHO VIDHAN IS', 28, 82, 27, '#ffffff', 'left']]; let from = 0;
         const lines = brief.map(([text, ...r]) => { const l = [typed(text, from), ...r]; from += text.length + 5; return l; }); if (blink && n > from) lines.push([coarse ? 'TAP TO START' : 'PRESS ENTER TO START THE MISSION', 320, a < 1 ? 425 : 400, a < 1 ? 62 : 30, '#ffd23e']); if (!coarse) lines.push(['WASD  WALK     DRAG  LOOK', 320, 440, 20, '#c9d2d8']);
         level.setHud(lines, true);
-      } else level.setHud([[coarse ? 'TAP TO ENTER' : 'CLICK TO ENTER', 320, 452, a < 1 ? 62 : 34, '#ffd23e']], blink && S.raise > 0.85);
-      post.bloom.enabled = post.shafts.enabled = post.motion.enabled = false; final.uPixel.value = Math.max(1, px / (a < 1 ? 420 : 270)); final.uRetro.value = 1; final.uSplit.value = 0; stage.renderer.shadowMap.autoUpdate = false; post.render(level.scene, level.camera, dt); return;
+      } else level.setHud([[S.loaded < 1 ? `LOADING ${Math.round(S.loaded * 100)}%` : coarse ? 'TAP TO ENTER' : 'CLICK TO ENTER', 320, 452, a < 1 ? 62 : 34, '#ffd23e']], (blink || S.loaded < 1) && S.raise > 0.85);
+      post.bloom.enabled = post.shafts.enabled = post.motion.enabled = false; final.uPixel.value = Math.max(1, px / (a < 1 ? 420 : 270)); final.uRetro.value = 1; final.uSplit.value = 0; stage.renderer.shadowMap.autoUpdate = stage.renderer.shadowMap.needsUpdate = false; post.render(level.scene, level.camera, dt); return;
     }
-    const full = S.gen > 3, inDay = S.phase === 'watch', t = tall(); stage.renderer.shadowMap.autoUpdate = S.gen > 1; post.bloom.enabled = full; final.uPixel.value = [1, px / 270, px / 480, 1, 1][S.gen]; final.uRetro.value = [0, 1, 0.6, 0, 0][S.gen]; final.uSplit.value = full ? 1 : 0;
+    const full = S.gen > 3, inDay = S.phase === 'watch', t = tall(); shadows(S.gen > 1); post.bloom.enabled = full && stage.thrift < 3; world.mirrorEvery = !PHONE ? 1 : [2, 3, 4, 0][stage.thrift]; final.uPixel.value = [1, px / 270, px / 480, 1, 1][S.gen]; final.uRetro.value = [0, 1, 0.6, 0, 0][S.gen]; final.uSplit.value = full ? 1 : 0;
 
     // the day
     if (inDay) {
@@ -319,7 +333,7 @@ async function boot() {
     const sx = pointer.sx * 1.7 * sway + Math.sin(time * 0.33) * 0.9 * (calm ? 0 : 1), sy = -pointer.sy * 1.3 * sway + Math.cos(time * 0.26) * 0.5 * (calm ? 0 : 1);
     stage.spot.position.set(seen.x + 3.2 + sx, seen.y + 4.6 + sy, seen.z + 9); stage.spot.target.position.set(seen.x + sx * 0.75, seen.y + sy * 0.75, seen.z); stage.spot.intensity = Math.max(0, cur.spot) * (1 - intro) * mix(1.5, 3.7, L.night);
     shared.uLamp.value = lamp * (here().section === 'hero' ? 0 : 1); shared.uLume.value = Math.max(0, cur.lume); shared.uWater.value = calm ? 0 : cur.water; shared.uTime.value = time; watch.disc.uniforms.lamp.value = 0.25 + 0.75 * lamp;
-    post.bloom.strength = 0.026 + cur.lume * 0.21; post.bloom.threshold = 2.2 - cur.lume * 1.75; gradeForHour(skyHour, post.grade); post.shafts.enabled = full && world.sun.visible > 0.01; post.shafts.pos.set(world.sun.ndc.x * 0.5 + 0.5, world.sun.ndc.y * 0.5 + 0.5); post.shafts.strength = world.sun.visible * lamp; post.shafts.color.copy(world.sun.color);
+    post.bloom.strength = 0.026 + cur.lume * 0.21; post.bloom.threshold = 2.2 - cur.lume * 1.75; gradeForHour(skyHour, post.grade); post.shafts.enabled = full && stage.thrift < 2 && world.sun.visible > 0.01; post.shafts.pos.set(world.sun.ndc.x * 0.5 + 0.5, world.sun.ndc.y * 0.5 + 0.5); post.shafts.strength = world.sun.visible * lamp; post.shafts.color.copy(world.sun.color);
     type.update(t ? 0 : clamp(cur.type, 0, 1), 0.2 + ((time * 0.16) % 3.2)); motes.update(time, px * 1.9, 0.4 + 0.6 * lamp);
 
     // bezel and hands
@@ -353,7 +367,7 @@ async function boot() {
     if (inDay) { const m = Math.round(mod(shown.hour, 24) * 60) % 1440, text = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (text !== shownTime) { shownTime = text; $now.textContent = text; } const p = mod(J.pos, COUNT), a = Math.floor(p), x = mix(rail.x[a], a === COUNT - 1 ? rail.width + 40 : rail.x[a + 1], p - a); $now.style.transform = `translate3d(${x}px, 0, 0)`; $now.style.opacity = clamp(Math.min(p, COUNT - p) * 2, 0, 1); body.style.setProperty('--shade', S.sheet ? 1 : clamp(Math.min(p, COUNT - p) * 1.5, 0, 1)); if (s.section === 'contact' && n !== shown.n) { shown.n = n; $ist.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: PERSON.timeZone, hour: '2-digit', minute: '2-digit' }); } }
 
     // motion of the picture since the last frame, for the shutter
-    seen.copy(origin).project(camera); post.motion.enabled = full && !calm; post.motion.shift.set((seen.x - before.x) / 2, (seen.y - before.y) / 2); post.motion.zoom = dPrev / cur.d - 1; post.motion.center.set(seen.x / 2 + 0.5, seen.y / 2 + 0.5); before.copy(seen); dPrev = cur.d;
+    seen.copy(origin).project(camera); post.motion.enabled = full && !calm && !PHONE; post.motion.shift.set((seen.x - before.x) / 2, (seen.y - before.y) / 2); post.motion.zoom = dPrev / cur.d - 1; post.motion.center.set(seen.x / 2 + 0.5, seen.y / 2 + 0.5); before.copy(seen); dPrev = cur.d;
     world.beforeRender(dt, time); post.render(scene, camera, dt);
   }
   // The label of the part under the pointer. While the crown is out, the label stays beside it.
@@ -368,9 +382,10 @@ async function boot() {
   const $now = $('#now'), $ist = $('#ist');
 
   // ---------------------------------------------------------------- go
-  soundLabel(); const slug = location.hash.slice(1), asked = projects.findIndex((n) => n.id === `project-${slug}`), first = asked >= 0 ? FIRST : bySlug(slug), direct = first > 0 || calm; cards.forEach((n) => (n.inert = true));
+  soundLabel(); cards.forEach((n) => (n.inert = true));
   if (direct) { await ready; enter(Math.max(0, first)); if (asked >= 0) openProject(asked); } else { body.dataset.phase = 'level'; ready.catch(plain); }
   addEventListener('pointerdown', () => { if (S.phase === 'watch' && !audio.running && !audio.muted) startSound(); }, { once: true });
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); note('first picture', { gpu: (() => { const g = stage.renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); })(), screen: [innerWidth, innerHeight, devicePixelRatio], agent: navigator.userAgent });
+  if (PHONE) setInterval(() => { if (!document.hidden) note('running', { phase: S.phase, at: here().slug || 'start', fps: stage.fps, ratio: +stage.ratio.toFixed(2), thrift: stage.thrift, triangles: stage.renderer.info.render.triangles }); }, 5000);
   if (location.hostname === 'localhost') window.__watch = { S, J, hands, swing, chrono, camera, stem, mission, crownIn, crownOut, pickJob, go, cover, openProject, cut: () => cut($('.plate', projects[S.open])), takeOut, cur, shown, audio, stage, level, get watch() { return watch; } };
 }

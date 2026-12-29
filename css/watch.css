@@ -26,6 +26,11 @@ button.vh:focus-visible { position: fixed !important; width: auto; height: auto;
 #load i { width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--line); position: relative; }
 #load i::before { content: ''; position: absolute; left: 50%; bottom: 50%; width: 1.5px; height: 23px; background: var(--red); transform-origin: 50% 100%; animation: tick 12s steps(12) infinite; }
 @keyframes tick { to { transform: rotate(360deg); } }
+#load b { display: none; }
+@media (pointer: coarse) {
+  #load { background: var(--ink) url(/watch/assets/poster.webp) center / cover; place-items: end center; padding-bottom: max(34px, env(safe-area-inset-bottom)); gap: 10px; align-content: end; transition-duration: .9s; }
+  #load b { display: block; font-weight: 400; font-variant-numeric: tabular-nums; }
+}
 body:not([data-phase=boot]) #load { opacity: 0; }
 header { position: fixed; z-index: 5; inset: 0 0 auto; padding: calc(var(--gap) * .7) var(--gap); display: flex; justify-content: space-between; align-items: center; pointer-events: none; transition: opacity .6s; }
 header > * { pointer-events: auto; }
@@ -175,5 +180,8 @@ body.plain, html:not(.js) body { overflow: auto; height: auto; touch-action: aut
 body.plain :is(#keys, #tip, #spent, #stage, #beam, #load, #skip, #act, #sound, .plate, .wheel, .all, .hint, #secret, #rail), html:not(.js) :is(#keys, #tip, #spent, #stage, #beam, #load, #skip, #act, #sound, .plate, .wheel, .all, .hint, #secret, #rail), body.plain::before, body.plain::after { display: none !important; }
 body.plain :is(header, .card, .project), html:not(.js) :is(header, .card, .project) { position: static !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto; transform: none !important; width: auto !important; max-height: none !important; overflow: visible !important; padding: 26px 0 !important; -webkit-mask: none !important; mask: none !important; }
 body.plain #card-missions, html:not(.js) #card-missions { display: none; }
+.still { display: none; width: 100%; height: auto; margin-bottom: 14px; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
+body.plain .still, html:not(.js) .still { display: block; }
+body.plain .swipe, html:not(.js) .swipe { display: none; }
 body.plain main { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; transition-delay: 0s !important; } }

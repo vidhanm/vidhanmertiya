@@ -107,6 +107,7 @@ const FINAL = /* glsl */`
     gl_FragColor = vec4(mix(q * uFade, vec3(1.), uFlash), 1.);
   }`;
 
+import { TIER } from './tier.js';
 export function createPost({ renderer, mobile }) {
   const LEVELS = mobile ? 5 : 6, SHAFT_DIV = mobile ? 6 : 4;
   const bloom = { enabled: true, strength: 0.055, radius: 0.5, threshold: 2.2 };
@@ -115,9 +116,9 @@ export function createPost({ renderer, mobile }) {
   const grade = { lift: new THREE.Color(0, 0, 0), gamma: new THREE.Color(1, 1, 1), gain: new THREE.Color(1, 1, 1), saturation: 1, contrast: 1, vignette: 0.75, grain: 0.022 };
 
   const target = (opts) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...opts });
-  const sceneRT = target({ depthBuffer: true, samples: 4 });
+  const sceneRT = target({ depthBuffer: true, samples: TIER < 2 ? 2 : 4 });
   // Bloom needs no alpha, and the packed format halves what it reads and writes.
-  const mips = Array.from({ length: LEVELS }, () => target({ format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }));
+  const mips = Array.from({ length: LEVELS }, () => target(renderer.extensions.has('EXT_color_buffer_float') ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : {}));
   const rayA = target({ format: THREE.RedFormat }), rayB = target({ format: THREE.RedFormat });
 
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -197,7 +198,7 @@ export function createPost({ renderer, mobile }) {
   draw(first, mips[0]); draw(down, mips[1]); draw(up, mips[0]); draw(mask, rayA); draw(rays, rayB); draw(final, null);
   renderer.setRenderTarget(null);
 
-  return { setSize, render, uniforms, bloom, shafts, motion, grade };
+  return { target: sceneRT, setSize, render, uniforms, bloom, shafts, motion, grade };
 }
 
 // hour, lift rgb, gamma rgb, gain rgb, saturation, contrast, vignette, grain

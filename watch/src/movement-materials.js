@@ -28,7 +28,8 @@ const FILL = (ch, color) => `
 
 export function movementMaterials({ mobile }) {
   const print = { value: engraving(mobile ? 1024 : 2048) }, M = {};
-  const make = (key, look, code) => { const m = patch(std({ metalness: 1, ...look }), code, 'mv-' + key); m.defines.MOVE = ''; M[key] = m; };
+  const names = new Map(), same = (code, key) => { const text = JSON.stringify({ ...code, uniforms: 0 }); if (!names.has(text)) names.set(text, key); return names.get(text); }; // the same code is one program
+  const make = (key, look, code) => { const m = patch(std({ metalness: 1, ...look }), code, 'mv-' + same(code, key)); m.defines.MOVE = ''; M[key] = m; };
 
   make('bridge', { color: 0xc4c7ce, roughness: 0.2 }, {
     uniforms: { uPrint: print }, pars: PRINT, color: FILL('r', '1., .60, .16'),

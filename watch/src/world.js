@@ -254,7 +254,7 @@ const MIX = /* glsl */`varying vec2 vUv; uniform samplerCube tLayer0, tLayer1, t
     gl_FragColor = vec4(uLayer[0] * a.r + uLayer[1] * a.g + uLayer[2] * a.b + uLayer[3] * b.r + uLayer[4] * b.g + uLayer[5] * b.b + uLayer[6] * c.r + uLayer[7] * c.g + uLayer[8] * c.b, 1.); }`;
 
 // ---------------------------------------------------------------- the world
-export function createWorld({ renderer, scene, camera, mobile }) {
+export async function createWorld({ renderer, scene, camera, mobile, breathe, warm }) {
   const val = (value) => ({ value }), v3 = () => new THREE.Vector3(), col = () => new THREE.Color();
   const HF = THREE.HalfFloatType, LIN = THREE.LinearFilter, MIP = THREE.LinearMipmapLinearFilter;
   const target = (w, h, o) => new THREE.WebGLRenderTarget(w, h, { type: HF, depthBuffer: false, magFilter: LIN, minFilter: LIN, ...o });
@@ -281,15 +281,18 @@ export function createWorld({ renderer, scene, camera, mobile }) {
   const draw = (material, rt, face = 0, lod = 0) => { quad.material = material; renderer.setRenderTarget(rt, face, lod); renderer.render(quad, flat); };
 
   // ---- once: noise, scattering tables, light layers
-  const kept = { rt: renderer.getRenderTarget(), clear: renderer.autoClear }; renderer.autoClear = false;
+  // Between two parts of this work the page can draw a frame, so the state goes back to normal first.
+  const pause = async () => { renderer.setRenderTarget(null); renderer.autoClear = true; await breathe(); renderer.autoClear = false; };
+  renderer.autoClear = false;
   const once = [shader(NOISE3), shader(TRANSMIT), shader(BOUNCE)];
-  for (let i = 0; i < N; i++) { U.uSlice.value = (i + 0.5) / N; noise.texture.generateMipmaps = i === N - 1; draw(once[0], noise, i); }
-  draw(once[1], air); draw(once[2], bounce); once.forEach((m) => m.dispose());
+  for (let i = 0; i < N; i++) { if (i && i % 32 === 0) await pause(); U.uSlice.value = (i + 0.5) / N; noise.texture.generateMipmaps = i === N - 1; draw(once[0], noise, i); }
+  await pause(); draw(once[1], air); draw(once[2], bounce); once.forEach((m) => m.dispose()); await pause();
 
   const pmrem = new THREE.PMREMGenerator(renderer), room = new THREE.Scene(), size = mobile ? 256 : 512;
   const walls = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: BOX }));
   room.add(walls); renderer.autoClear = true;
-  const layers = [size, size, 256].map((s, i) => { U.uSet.value = i; return pmrem.fromScene(room, 0, 0.1, 10, { size: s }); }), env = pmrem.fromScene(room, 0, 0.1, 10, { size });
+  const layers = []; for (const [i, s] of [size, size, 256].entries()) { U.uSet.value = i; renderer.autoClear = true; layers.push(pmrem.fromScene(room, 0, 0.1, 10, { size: s })); await pause(); }
+  renderer.autoClear = true; const env = pmrem.fromScene(room, 0, 0.1, 10, { size });
   pmrem.dispose(); walls.material.dispose(); walls.geometry.dispose(); renderer.autoClear = false;
   layers.forEach((l, i) => { U['tLayer' + i] = val(l.texture); });
 
@@ -381,7 +384,7 @@ export function createWorld({ renderer, scene, camera, mobile }) {
     axis.set(0, -1, 0).transformDirection(watch.matrixWorld); const s = watch.localToWorld(tmp.set(0, 0, -0.45)), t = (waterY - s.y) / Math.min(axis.y, -0.2);
     U.uContact.value.set(s.x + axis.x * t, s.z + axis.z * t, 1.0, 0.18);
   }
-  const half = new THREE.Vector2(); let lastTurn = -9;
+  const half = new THREE.Vector2(); let lastTurn = -9, every = 1, count = 0; // `every` 2 draws the mirror in each second frame, 0 stops it
 
   function beforeRender(dt, time) {
     const rt = renderer.getRenderTarget(), clear = renderer.autoClear; renderer.autoClear = false;
@@ -400,16 +403,17 @@ export function createWorld({ renderer, scene, camera, mobile }) {
       pass.weave.blendAlpha = rest ? Math.max(1 / (3 + Math.floor(n / 36)), 0.12) : fresh ? 1 : 0.6; fresh = false; settled++; draw(pass.clouds, march); draw(pass.weave, sky);
     }
     roll(long, swell, time); roll(short, ripple, time);
-    if (sea.visible) reflect();
+    if (sea.visible && every > 0 && count++ % every === 0) reflect();
     renderer.setRenderTarget(rt); renderer.autoClear = clear;
     const s = get('sun') > -2 ? U.uSun.value : U.uMoon.value, e = s.y; tmp.set(s.x, normal.y * s.y - normal.z * s.z, normal.z * s.y + normal.y * s.z);
     sun.ndc.copy(tmp.multiplyScalar(1e3).add(camera.position)).project(camera);
     const off = Math.max(Math.abs(sun.ndc.x), Math.abs(sun.ndc.y)); sun.visible = presence * THREE.MathUtils.smoothstep(e, -0.012, 0.012) * (1 - THREE.MathUtils.smoothstep(off, 1, 1.6)) * (get('sun') > -2 ? 1 : Math.min(1, get('moonE') * 3));
   }
 
-  renderer.setRenderTarget(kept.rt); renderer.autoClear = kept.clear;
+  renderer.setRenderTarget(null); renderer.autoClear = true;
+  await warm(Object.values(pass).map((m) => new THREE.Mesh(tri, m)), flat, march, undefined, new THREE.Scene());
   return {
     setHour(h) { want = ((h % 24) + 24) % 24; }, setPresence(p) { presence = p; dome.visible = sea.visible = p > 0.001; },
-    light, environment: env.texture, cube: env.texture, sun, get waterY() { return waterY; }, set waterY(y) { waterY = y; }, beforeRender,
+    set mirrorEvery(n) { every = n; }, light, environment: env.texture, cube: env.texture, sun, get waterY() { return waterY; }, set waterY(y) { waterY = y; }, beforeRender,
   };
 }

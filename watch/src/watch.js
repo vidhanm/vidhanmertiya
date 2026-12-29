@@ -48,10 +48,10 @@ function strokes(g, kind) {
 export async function loadWatch(stage, { mobile }) {
   await Promise.all(['500 40px Jost', '600 40px Jost', 'italic 500 40px "Bodoni Moda"'].map((f) => document.fonts.load(f)));
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync(MODEL_URL);
+  const gltf = await loader.loadAsync(mobile ? PHONE_URL : MODEL_URL);
   const disc = barrierDisc(await new THREE.TextureLoader().loadAsync('/watch/assets/figure.png'));
-  const dialTex = dialPrint(mobile ? 1536 : 3072), bezelTex = bezelPrint(mobile ? 2048 : 4096);
-  const mats = { ...buildMaterials({ dialTex, bezelTex, backTex: backPrint(2048), wallTex: wallPrint() }), dialPrint: dialTex, bezelPrint: bezelTex };
+  const dialTex = dialPrint(mobile ? 1536 : 3072), bezelTex = bezelPrint(mobile ? 1536 : 4096);
+  const mats = { ...buildMaterials({ dialTex, bezelTex, backTex: backPrint(mobile ? 1024 : 2048), wallTex: wallPrint() }), dialPrint: dialTex, bezelPrint: bezelTex };
   const crystal = crystalMaterial(stage.cube), inside = movementMaterials({ mobile });
   const root = gltf.scene.getObjectByName('watch');
   const meshes = [];

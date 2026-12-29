@@ -65,7 +65,9 @@ const html = `<!DOCTYPE html>
 <meta name="twitter:image" content="https://vidhanmertiya.com/watch/assets/card.jpg">
 <link rel="icon" href="/watch/assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/watch/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/watch/assets/watch.glb" as="fetch" crossorigin>
+<link rel="preload" href="/watch/assets/watch.glb" as="fetch" crossorigin media="(pointer: fine)">
+<link rel="preload" href="/watch/assets/watch-phone.glb" as="fetch" crossorigin media="(pointer: coarse)">
+<link rel="preload" href="/watch/assets/poster.webp" as="image" media="(pointer: coarse)">
 <link rel="stylesheet" href="/css/watch.css">
 <script>document.documentElement.classList.add('js')</script>
 <script type="module" src="/js/watch.js"></script>
@@ -73,7 +75,7 @@ const html = `<!DOCTYPE html>
 <body data-phase="boot">
 <canvas id="stage" aria-hidden="true"></canvas>
 <canvas id="beam" aria-hidden="true"></canvas>
-<div id="load" aria-hidden="true"><i></i></div>
+<div id="load" aria-hidden="true"><i></i><b></b></div>
 <header>
   <a class="mark" href="#top" aria-label="Vidhan Mertiya, back to the watch"><svg viewBox="0 0 44 38" width="38" height="33" fill="none" stroke-width="4.4" stroke-miterlimit="8"><path d="M4 36V6l18 26L40 6v30" stroke="currentColor"/><path d="M12 4l10 14L32 4" stroke="#ff4a33"/></svg></a>
   <p id="keys">Use <kbd><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="left arrow key"><path d="M13 8H3M7 4L3 8l4 4"/></svg></kbd><kbd><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="right arrow key"><path d="M3 8h10M9 4l4 4-4 4"/></svg></kbd> or <svg class="mouse" viewBox="0 0 16 24" width="16" height="24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="21.6" rx="6.8"/><path class="wheel-dot" d="M8 6.2v3.4" stroke-width="2.2" stroke-linecap="round"/></svg> scroll for the best experience</p>
@@ -85,6 +87,7 @@ const html = `<!DOCTYPE html>
 <main id="top">
   <section aria-label="Start">
     <article class="card" id="hero" data-stop="0">
+      <img class="still" src="/watch/assets/still.webp" width="960" height="960" alt="A blue and steel watch above a dark sea" loading="lazy">
       <h1>${PERSON.first} ${PERSON.last}</h1>
       <p class="swipe">Swipe to begin</p>
     </article>
@@ -140,5 +143,5 @@ ${PROJECTS.map(project).join('')}
 `;
 // Each address carries a hash of the file. A browser can then never pair a new script with an old model or an old style sheet.
 const stamped = (path) => `/${path}?v=${createHash('sha256').update(readFileSync(root + path)).digest('hex').slice(0, 10)}`;
-await build({ entryPoints: [root + 'watch/src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', outfile: root + 'js/watch.js', logLevel: 'warning', define: { MODEL_URL: JSON.stringify(stamped('watch/assets/watch.glb')) } });
-writeFileSync(root + 'index.html', html.replace('/css/watch.css', stamped('css/watch.css')).replace('/js/watch.js', stamped('js/watch.js')).replace('/watch/assets/watch.glb', stamped('watch/assets/watch.glb')));
+await build({ entryPoints: [root + 'watch/src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', outfile: root + 'js/watch.js', logLevel: 'warning', define: { MODEL_URL: JSON.stringify(stamped('watch/assets/watch.glb')), PHONE_URL: JSON.stringify(stamped('watch/assets/watch-phone.glb')) } });
+writeFileSync(root + 'index.html', html.replace('/css/watch.css', stamped('css/watch.css')).replace('/js/watch.js', stamped('js/watch.js')).replace('/watch/assets/watch.glb', stamped('watch/assets/watch.glb')).replace('/watch/assets/watch-phone.glb', stamped('watch/assets/watch-phone.glb')));

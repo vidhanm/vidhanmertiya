@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TIER } from './tier.js';
 
 export const shared = {
   uTime: { value: 0 }, uLume: { value: 0 }, uBrush: { value: 1 }, uLamp: { value: 1 },
@@ -91,6 +92,7 @@ const OCCLUSION = /* glsl */`
 
 // Adds GLSL to a standard material. `vObj` is the position in the space of the part, and `toView` turns a direction of that space.
 export function patch(m, { uniforms = {}, vertex = '', vertexPars = '', pars = '', color = '', rough = '', normal = '', emissive = '', physical = '', light = '' }, key) {
+  if (!m.isMeshPhysicalMaterial) physical = '';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ao;\nvarying vec3 vObj;\nvarying vec2 vAo;\n' + vertexPars)
@@ -108,7 +110,11 @@ export function patch(m, { uniforms = {}, vertex = '', vertexPars = '', pars = '
   return m;
 }
 
-export const std = (o) => new THREE.MeshPhysicalMaterial(o);
+// A phone gets the plain metal model for all parts except the dial and the bezel, where lacquer makes the look.
+export const std = ({ rich, ...o }) => {
+  if (TIER > 2 || (rich && TIER > 1)) return new THREE.MeshPhysicalMaterial(o);
+  const { anisotropy, clearcoat, clearcoatRoughness, specularIntensity, ...plain } = o; return new THREE.MeshStandardMaterial(plain);
+};
 
 // Fine grain that fades when a stroke is smaller than a pixel, so it does not shimmer.
 const brushed = (axis) => ({
@@ -183,7 +189,7 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
     normal: `normal = normalize(normal + toView(vec3(1., 0., 0.)) * (hn - .5) * .10 * face);`,
   }, 'hand');
 
-  M.dial = patch(std({ color: 0x0f3c7c, metalness: 0.92, roughness: 0.30, clearcoat: 0.42, clearcoatRoughness: 0.05, anisotropy: 0.62 }), {
+  M.dial = patch(std({ rich: 1, color: 0x0f3c7c, metalness: 0.92, roughness: 0.30, clearcoat: 0.42, clearcoatRoughness: 0.05, anisotropy: 0.62 }), {
     uniforms: { uPrint: { value: dialTex } },
     pars: `${PRINT}\n${HANDS}
       const float CUT = .0038; // depth of the laser cut
@@ -221,7 +227,7 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
   M.dial.shadowSide = THREE.DoubleSide; // an open sheet, so it has no back that could cast
 
   // A small dial: azurage, the fine concentric grooves that make the light turn like a record.
-  M.subdial = patch(std({ color: 0x0b2a58, metalness: 1, roughness: 0.24, clearcoat: 0.25, clearcoatRoughness: 0.06, anisotropy: 0.72 }), {
+  M.subdial = patch(std({ rich: 1, color: 0x0b2a58, metalness: 1, roughness: 0.24, clearcoat: 0.25, clearcoatRoughness: 0.06, anisotropy: 0.72 }), {
     uniforms: { uPrint: { value: dialTex } }, pars: `${PRINT}\n${HANDS}`,
     color: `${KEY}
       bool six = abs(vObj.x) < .40 && vObj.y < -.30; vec2 sc = six ? vec2(0., -.745) : vec2(sign(vObj.x) * .745, 0.), sq = vObj.xy - sc; float sr = length(sq);
@@ -289,7 +295,7 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
     normal: 'normal = normalize(normal + vec3(dFdx(cutIn), dFdy(cutIn), 0.) * .5);',
   }, 'wall');
 
-  M.bezel_insert = patch(std({ color: 0x030a1e, metalness: 0.0, roughness: 0.30, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }), {
+  M.bezel_insert = patch(std({ rich: 1, color: 0x030a1e, metalness: 0.0, roughness: 0.30, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }), {
     uniforms: { uPrint: { value: bezelTex } },
     pars: 'uniform sampler2D uPrint;',
     color: `
@@ -323,16 +329,16 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
   M.lume = patch(std({ color: 0xc6ccb8, metalness: 0, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 }), filling(), 'lume');
   M.lume_hand = patch(std({ color: 0xc6ccb8, metalness: 0, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 }), filling('', '.08, .84, .46'), 'lumehand'); // green, so the minutes stand apart from the hours
   M.pip = patch(std({ color: 0xb4bda6, metalness: 0, roughness: 0.4, clearcoat: 1 }), filling(' + vec3(9., .25, .08) * uPip', '.08, .84, .46'), 'pip');
-  M.red = patch(std({ color: 0xc41208, metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }), {}, 'red');
+  M.red = patch(std({ color: 0xc41208, metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }), {}, 'bare');
 
-  M.blued = patch(std({ color: 0x1230a0, metalness: 1, roughness: 0.16 }), {}, 'blued');
-  M.gasket = patch(std({ color: 0x050505, roughness: 0.8 }), {}, 'gasket');
+  M.blued = patch(std({ color: 0x1230a0, metalness: 1, roughness: 0.16 }), {}, 'bare');
+  M.gasket = patch(std({ color: 0x050505, roughness: 0.8 }), {}, 'bare');
   M.back_ring = patch(std({ color: 0xb9bbc0, metalness: 1, roughness: 0.30, anisotropy: 0.6 }), {
     ...brushed('circular'), uniforms: { uPrint: { value: backTex } }, pars: 'uniform sampler2D uPrint;',
     // The back is seen from behind, so its print is mirrored in object space.
     color: `float bk = texture2D(uPrint, vec2(-vObj.x, vObj.y) / 3.5 + .5).r * step(vObj.z, -.5); diffuseColor.rgb *= mix(1., .10, bk);`,
   }, 'backring');
-  for (const m of [M.dial, M.subdial, M.sky]) m.defines.DIAL = ''; // the full shadow filter
+  if (TIER > 2) for (const m of [M.dial, M.subdial, M.sky]) m.defines.DIAL = ''; // the full shadow filter
   return M;
 }
 
