@@ -160,12 +160,14 @@ async function boot() {
     enter(0);
   }
   function setGen(g) { S.gen = g; watch.generation(g); hemi.intensity = g < 3 ? 1.6 : 0; }
-  // How to move, for a first visit. It stays until the visitor does something, and then it never comes back.
-  let told = coarse || localStorage.getItem('watch-told') === '1';
-  function tell() { if (!told) setTimeout(() => { if (!told) $('#keys').classList.add('on'); }, 900); }
-  function understood(e) { if (told || S.phase !== 'watch' || (e.type === 'keydown' && !e.code.startsWith('Arrow'))) return; told = true; localStorage.setItem('watch-told', '1'); $('#keys').classList.remove('on'); }
-  for (const n of ['wheel', 'pointerdown', 'keydown']) addEventListener(n, understood, { passive: true });
-  function enter(i) { tell(); S.phase = 'watch'; body.dataset.phase = 'watch'; S.crownTo = 0; setGen(4); sweep.t = calm ? 9 : 0; J.pos = J.to = i; J.idle = 9; S.stop = 0; measure(); arriveAt(i); if (i) rested(); }
+  // How to move. It has no timer. A scroll or an arrow key moves the watch and ends it for good. A click only closes it, so it comes back at the next visit.
+  let told = coarse || localStorage.getItem('watch-moved') === '1';
+  function tell() { setTimeout(() => { if (!told && S.phase === 'watch' && !S.sheet) $('#keys').classList.add('on'); }, 900); }
+  function understood(e) { if (told || S.phase !== 'watch' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const hint = $('#keys').classList;
+    if (e.type === 'wheel' || e.code.startsWith('Arrow')) { told = true; localStorage.setItem('watch-moved', '1'); hint.remove('on'); } else if (['Enter', 'Space', 'Escape'].includes(e.code)) hint.remove('on'); }
+  for (const n of ['wheel', 'keydown']) addEventListener(n, understood, { passive: true });
+  $('#keys').addEventListener('click', () => $('#keys').classList.remove('on'));
+  function enter(i) { if (!i) tell(); S.phase = 'watch'; body.dataset.phase = 'watch'; S.crownTo = 0; setGen(4); sweep.t = calm ? 9 : 0; J.pos = J.to = i; J.idle = 9; S.stop = 0; measure(); arriveAt(i); if (i) rested(); }
   async function skip() { if (S.phase === 'watch' || S.phase === 'upgrade') return; audio.unlock(); $('#skip').disabled = true; if (S.loaded < 1) $('#skip').textContent = 'Loading'; await ready; if (S.phase === 'watch' || S.phase === 'upgrade') return; startSound(); enter(0); }
   $('#skip').addEventListener('click', skip); $('#act').addEventListener('click', () => (S.phase === 'level' ? pause() : pull()));
 
