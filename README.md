@@ -36,4 +36,3 @@ Continue building your app on:
 - `watch/src/data.js`: every fact on the page. Change your projects and jobs here.
 - `watch/src/journey.js`: the 24-hour day. Each stop has an hour.
 - `watch/model/watch.py`: the 3D model. Run it with Blender, then run `watch/model/compress.sh <out_dir>`.
-- `classic/index.html`: the earlier home page.
