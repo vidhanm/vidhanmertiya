@@ -51,13 +51,9 @@ export function dialPrint(px) {
   // Odd hours of the 24-hour scale sit between the applied markers. The red hand shows the time in India.
   g.fillStyle = red;
   for (let h = 1; h < 24; h += 2) arcText(g, String(h), 1.262 * u, (h / 24) * TAU, 0.074 * u, { spacing: 0.02, weight: 600 });
+  g.font = `italic 500 ${0.140 * u}px "Bodoni Moda"`; g.textAlign = 'center'; g.fillText('Jack of all trades', 0, -0.690 * u);
   g.fillStyle = white;
-  spaced(g, 'VIDHAN', 0, -0.812 * u, 0.135 * u, 0.2, `500 ${0.135 * u}px Jost`);
-  spaced(g, 'MERTIYA', 0, -0.700 * u, 0.064 * u, 0.42, `400 ${0.064 * u}px Jost`);
-  g.fillStyle = red;
-  g.font = `italic 500 ${0.140 * u}px "Bodoni Moda"`; g.textAlign = 'center'; g.fillText('Jack of all trades', 0, -0.520 * u);
-  g.fillStyle = white;
-  spaced(g, 'PROFESSIONAL', 0, -0.395 * u, 0.062 * u, 0.18, `500 ${0.062 * u}px Jost`);
+  spaced(g, 'PROFESSIONAL', 0, -0.560 * u, 0.062 * u, 0.18, `500 ${0.062 * u}px Jost`);
   for (const [t, a] of [['INDIA', 0.118], ['MADE', -0.118]]) arcText(g, t, 1.385 * u, Math.PI + a, 0.046 * u, { flip: true, spacing: 0.14, weight: 500 });
 
   // The small dials. Every tick of the year counter is a month.
