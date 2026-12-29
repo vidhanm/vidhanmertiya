@@ -67,23 +67,41 @@ async function boot() {
 
 
   // ---------------------------------------------------------------- moving through the day
-  function go(index, { focus = false } = {}) { S.wantFocus = focus; cover(''); J.to = nearest(index, J.to, COUNT); J.idle = 9; }
-  function openProject(i) { if (here().section !== 'missions') go(FIRST); cover(projects[i].id); }
-  function stepBy(n, focus = true) { if (S.open >= 0) return openProject(mod(S.open + n, projects.length)); S.wantFocus = focus; cover(''); J.to = Math.round(J.to) + n; J.idle = 9; }
+  function go(index, { focus = false } = {}) { crownIn(); S.wantFocus = focus; cover(''); J.to = nearest(index, J.to, COUNT); J.idle = 9; }
+  function openProject(i) { crownIn(); if (here().section !== 'missions') go(FIRST); cover(projects[i].id); }
+  function stepBy(n, focus = true) { if (S.open >= 0) return openProject(mod(S.open + n, projects.length)); crownIn(); S.wantFocus = focus; cover(''); J.to = Math.round(J.to) + n; J.idle = 9; }
   function stepSection(n) { const i = SECTIONS.indexOf(here().section); go(firstOf(SECTIONS[mod(i < 0 ? (n > 0 ? 0 : 5) : i + n, 6)]), { focus: true }); }
   let spare = 0, spareAt = 0; // in an open project, a clear scroll goes back to the list first
-  function glide(d) { const t = performance.now(); if (S.open >= 0) { spare = t - spareAt > 400 ? 0 : spare; spareAt = t; spare += Math.abs(d); if (spare > 0.6) { cover(''); spare = 0; } return; } if (t - spareAt < 500) { spareAt = Math.max(spareAt, t - 350); return; } cover(''); J.dir = Math.sign(d) || J.dir; J.to += d; J.idle = 0; }
+  function glide(d) { if (S.set) return turnCrown(d * 0.45); const t = performance.now(); if (S.open >= 0) { spare = t - spareAt > 400 ? 0 : spare; spareAt = t; spare += Math.abs(d); if (spare > 0.6) { cover(''); spare = 0; } return; } if (t - spareAt < 500) { spareAt = Math.max(spareAt, t - 350); return; } cover(''); J.dir = Math.sign(d) || J.dir; J.to += d; J.idle = 0; }
+  // The crown. Pulled out, it stops the time, and each turn moves the day by hand. Pushed in, the day goes to the closest stop and time runs again.
+  const stem = { a: 0, to: 0, notch: 0 };
+  function crownOut() { if (S.set || S.phase !== 'watch') return; cover(''); S.set = true; S.crownTo = 1.5; J.to = J.pos; audio.crown(); audio.stop(); buzz(12); }
+  function crownIn() { if (!S.set) return; S.set = false; S.crownTo = 0; J.to = Math.round(J.to); J.idle = 9; audio.crown(); audio.restart(); buzz(12); }
+  function turnCrown(d) { J.to += d; J.idle = 9; stem.to -= d * 7; const n = Math.round(J.to * 14); if (n !== stem.notch) { stem.notch = n; audio.click(0.5); buzz(4); } }
+  // The mission: see all six sections. It counts only the time that the visitor really looks at the page.
+  const mission = { on: false, ms: 0, at: 0, seen: new Set(), done: 0, text: '' }, $spent = $('#spent'), NAMES = Object.fromEntries(STOPS.map((s) => [s.section, s.title]));
+  function see(section) { if (section === 'hero' || mission.seen.has(section)) return; mission.seen.add(section); $(`#rail li[data-section="${section}"]`).dataset.seen = ''; if (mission.seen.size === SECTIONS.length) mission.done = mission.ms; }
+  function report() {
+    const s = Math.floor((mission.on && mission.done || mission.ms) / 1000), m = Math.floor(s / 60), spent = m ? `${m} min ${s % 60} s` : `${s} s`, rest = SECTIONS.filter((x) => !mission.seen.has(x)).map((x) => NAMES[x]);
+    const text = !mission.on ? `You spent ${spent} with me.` : mission.done ? `Mission complete in ${spent}.` : `${spent} on the mission. Still to find: ${rest.join(', ')}.`;
+    if (text !== mission.text) { mission.text = text; $spent.textContent = text; $spent.classList.toggle('done', mission.on && !!mission.done); }
+  }
+  // The companies on the dial and in the list light up together, and the long hand points at the one that is chosen.
+  const rows = $$('[data-job]'); let picked = -1, kept = -1;
+  function pickJob(i) { if (i === picked) return; picked = i; rows.forEach((n, k) => n.classList.toggle('on', k === i)); rows[0].parentNode.classList.toggle('one', i >= 0); if (i >= 0) audio.click(0.6); }
+  const keepJob = (i) => { kept = kept === i ? -1 : i; pickJob(kept); };
+  rows.forEach((n, i) => { n.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') pickJob(i); }); n.addEventListener('pointerleave', () => pickJob(kept)); n.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) pickJob(i); }); n.addEventListener('focusout', () => pickJob(kept)); n.addEventListener('click', () => keepJob(i)); });
   const settle = () => { J.to = J.dir > 0 ? Math.ceil(J.to - 0.18) : Math.floor(J.to + 0.18); };
 
   function arriveAt(i) { // the middle of the ring now shows another card
     const s = STOPS[i], was = here();
     if (coarse) pointer.used = false; S.stop = i; cards.forEach((n, k) => (n.inert = k !== i || !!S.sheet)); $$('#rail a').forEach((n) => n.setAttribute('aria-current', String(+n.dataset.stop === i))); $$('#rail li').forEach((n) => n.toggleAttribute('data-on', n.dataset.section === s.section));
-    if (was.section === 'missions' && s.section !== 'missions') more(false); // the next visit starts with the best three
+    if (s.section !== 'record') { kept = -1; pickJob(-1); } if (was.section === 'missions' && s.section !== 'missions') more(false); // the next visit starts with the best three
     if (s.section !== was.section) audio.section(s.section); audio.click(1); buzz(8); aim(false);
   }
   function route(slug) { const p = projects.findIndex((n) => n.id === `project-${slug}`), i = bySlug(slug); if (p >= 0) openProject(p); else if (i > 0) go(i); }
   function rested() { // the glide is over
-    const s = here(); history.replaceState(null, '', s.section === 'hero' ? location.pathname : `#${s.slug}`); $('#say').textContent = s.section === 'hero' ? s.title : `${String(s.hour % 24).padStart(2, '0')}:00, ${s.title}`;
+    const s = here(); see(s.section); history.replaceState(null, '', s.section === 'hero' ? location.pathname : `#${s.slug}`); $('#say').textContent = s.section === 'hero' ? s.title : `${String(s.hour % 24).padStart(2, '0')}:00, ${s.title}`;
     if (S.wantFocus) { S.wantFocus = false; $('h2', cards[S.stop])?.focus({ preventScroll: true }); } if (s.section === 'missions' && !S.blown) detonate();
   }
   function cover(id) {
@@ -127,7 +145,7 @@ async function boot() {
   $('#sound').addEventListener('click', toggleSound); $('#leave').addEventListener('click', () => go(0)); $('.mark').addEventListener('click', (e) => { e.preventDefault(); go(0); });
 
   // ---------------------------------------------------------------- the opening
-  function pause() { if (S.phase !== 'level') return; S.phase = 'wrist'; body.dataset.phase = 'wrist'; S.raiseTo = 1; audio.unlock(); audio.whoosh(0.8); $('#act').textContent = 'Enter the site'; }
+  function pause() { if (S.phase !== 'level') return; S.phase = 'wrist'; body.dataset.phase = 'wrist'; S.raiseTo = 1; audio.unlock(); audio.whoosh(0.8); $('#act').textContent = 'Enter the site'; mission.on = true; }
   const cur = filled(POSE.front), vel = Object.fromEntries(KEYS.map((k) => [k, 0])), sweep = { t: 9 };
   async function pull() {
     if (S.phase !== 'wrist' || S.raise < 0.7) return; S.phase = 'upgrade'; body.dataset.phase = 'upgrade'; S.crownTo = 1; audio.crown(); await Promise.all([ready, wait(0.28)]);
@@ -164,7 +182,7 @@ async function boot() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), canvas = $('#stage'), v3 = new THREE.Vector3(), orbit = { x: 0, y: 0, vx: 0, vy: 0 };
   function pick(x, y) {
     if (S.phase !== 'watch') return null; ndc.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(S.boom > 0.5 && cur.e > 0.5 ? watch.gears.map((g) => g.hit) : watch.hits, false)[0]; return h ? h.object.userData : null;
+    const h = ray.intersectObjects(S.boom > 0.5 && cur.e > 0.5 ? watch.gears.map((g) => g.hit) : watch.hits, false).find((x) => x.object.userData.kind !== 'job' || x.object.parent.scale.x > 0.5); return h ? h.object.userData : null;
   }
   const flat = (v) => { v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
   // Position on the face of the watch for a point of the screen: the angle runs clockwise from 12, the radius is in centimetres.
@@ -178,19 +196,20 @@ async function boot() {
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId); const hit = pick(e.clientX, e.clientY), face = S.phase === 'watch' && Math.cos(cur.ry) > 0.5;
-    drag = { kind: S.phase !== 'watch' ? 'look' : hit?.kind === 'bezel' && face ? 'bezel' : hit?.kind === 'dial' && face ? 'hand' : e.pointerType === 'touch' ? 'swipe' : 'orbit', hit, x: e.clientX, y: e.clientY, moved: 0, last: 0, touch: e.pointerType === 'touch' };
+    drag = { kind: S.phase !== 'watch' ? 'look' : hit?.kind === 'bezel' && face ? 'bezel' : hit?.kind === 'dial' && face ? 'hand' : hit?.kind === 'crown' ? 'crown' : e.pointerType === 'touch' ? 'swipe' : 'orbit', hit, x: e.clientX, y: e.clientY, moved: 0, last: 0, touch: e.pointerType === 'touch' };
     if (hit?.kind.startsWith('pusher')) { pushed = hit.kind; audio.unlock(); audio.pusher(true); buzz(8); if (e.pointerType !== 'touch') press(pushed); } // a finger may also begin a swipe here, so a touch counts only when it ends in place
     if (drag.kind === 'hand') drag.hour = onFace(e.clientX, e.clientY).radius < 0.8; // the inner dial moves the hour hand
     if (drag.kind === 'bezel') { drag.from = bez.a; drag.last = onFace(e.clientX, e.clientY).angle; bez.held = true; } canvas.classList.add('drag');
   });
   addEventListener('pointermove', (e) => {
     pointer.used = true; pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1;
-    if (!drag) { if (e.target === canvas) { const h = pick(e.clientX, e.clientY); canvas.classList.toggle('hot', S.phase === 'wrist' || !!h && h.kind !== 'dial'); hover(h?.kind === 'gear' && !S.sheet ? h.index : -1); } return; }
+    if (!drag) { if (e.target !== canvas) point(null); else { const h = pick(e.clientX, e.clientY); point(h); canvas.classList.toggle('hot', S.phase === 'wrist' || !!h && h.kind !== 'dial'); hover(h?.kind === 'gear' && !S.sheet ? h.index : -1); } return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
     if (drag.kind === 'look') { if (S.phase === 'level') level.turn(dx * 0.0032, dy * 0.0026); if (S.phase === 'wrist' && drag.moved > 26) pull(); }
     else if (drag.kind === 'bezel') { const a = onFace(e.clientX, e.clientY).angle, d = Math.atan2(Math.sin(a - drag.last), Math.cos(a - drag.last)); drag.last = a; bez.a -= d; bez.v = 0; detents(performance.now() / 1000); }
-    else if (drag.kind === 'hand' && drag.moved > 5) { // the visitor sets the time, and the day follows
+    else if (drag.kind === 'hand' && drag.moved > 5) { crownIn(); // the visitor sets the time, and the day follows
       const full = drag.hour ? 12 : 1, h = (onFace(e.clientX, e.clientY).angle / TAU) * full; if (J.held === null) { J.held = shown.hour; J.pose = J.pos; } const was = J.held; J.held = nearest(h, J.held, full); if (Math.floor(was * 12) !== Math.floor(J.held * 12)) audio.click(0.35); cover(''); J.to = posFor(J.held, J.to); J.idle = 9;
+    } else if (drag.kind === 'crown') { if (drag.moved > 10) { crownOut(); turnCrown(dy / 420); }
     } else if (drag.kind === 'swipe') { if (Math.abs(dx) > 0) glide(-dx / (innerWidth * 0.62)); J.idle = -1e9; }
     else { orbit.vx = orbit.vy = 0; orbit.y += dx * 0.006; orbit.x = clamp(orbit.x + dy * 0.005, -1.2, 1.2); }
   });
@@ -202,20 +221,20 @@ async function boot() {
       J.off = nearest(J.held - hourAt(J.pos), 0, 24); jv.off = 0; const at = projectAt(J.held); J.held = null; if (secret) openSecret(); else if (at >= 0) openProject(at); return; }
     if (d.kind === 'swipe') { J.idle = 1; if (d.moved > 8) return; }
     if (d.moved > 8) return; if (d.touch && d.hit?.kind.startsWith('pusher')) return press(d.hit.kind); if (S.phase === 'level') return pause(); if (S.phase === 'wrist') return pull();
-    if (d.hit?.kind === 'gear') openProject(d.hit.index); else if (d.hit?.kind === 'valve') go(FIRST); else if (d.hit?.kind === 'crown') { S.crownTo = 1; audio.crown(); setTimeout(() => { S.crownTo = 0; audio.crown(); }, 260); }
+    if (d.hit?.kind === 'gear') openProject(d.hit.index); else if (d.hit?.kind === 'valve') go(FIRST); else if (d.hit?.kind === 'crown') { if (S.set) crownIn(); else crownOut(); } else if (d.hit?.kind === 'job') keepJob(d.hit.index);
   }
   addEventListener('pointerup', release); addEventListener('pointercancel', () => { pushed = ''; if (drag?.kind === 'swipe') J.idle = 1; drag = null; J.held = null; bez.held = false; canvas.classList.remove('drag'); });
   { let s = null; const main = $('main'); // a sideways swipe on the text also moves the day
     main.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && S.phase === 'watch') s = { x: e.clientX, y: e.clientY, on: false }; });
     main.addEventListener('pointermove', (e) => { if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) s.on = true; if (s.on) { glide(-dx / (innerWidth * 0.8)); s.x = e.clientX; s.y = e.clientY; J.idle = -1e9; } });
     for (const n of ['pointerup', 'pointercancel']) main.addEventListener(n, () => { if (s?.on) J.idle = 1; s = null; }); }
-  function openSecret() { if (S.sheet === 'secret') return; audio.whoosh(1.2); if (!calm) { setTimeout(() => audio.crown(), 1250); } cover('secret'); }
+  function openSecret() { if (S.sheet === 'secret') return; crownIn(); audio.whoosh(1.2); if (!calm) { setTimeout(() => audio.crown(), 1250); } cover('secret'); }
 
   // One swipe moves one stop. A trackpad sends scroll events long after the fingers leave it, so everything after that stop is dropped
   // until a new swipe starts: a pause, a turn of direction, a stream that grows again, or a wheel that keeps its strength.
   const swipe = { at: -1e9, start: 0, from: 0, dir: 0, peak: 0, low: 0 };
   function wheel(px) {
-    const d = clamp(px, -160, 160) / 230, t = performance.now(), m = Math.abs(px), dir = Math.sign(px), since = t - swipe.start; if (!dir) return; if (S.open >= 0) return glide(d);
+    const d = clamp(px, -160, 160) / 230, t = performance.now(), m = Math.abs(px), dir = Math.sign(px), since = t - swipe.start; if (!dir) return; if (S.set) return turnCrown(px / 1100); if (S.open >= 0) return glide(d);
     let spent = Math.abs(J.to - swipe.from) >= 1;
     if (t - swipe.at > 160 || dir !== swipe.dir || (spent && m > 24 && ((since > 450 && m > swipe.low * 1.8) || (since > 750 && m > swipe.peak * 0.9)))) { Object.assign(swipe, { start: t, from: Math.round(J.to), dir, peak: 0, low: 1e9 }); spent = false; }
     swipe.at = t; swipe.peak = Math.max(swipe.peak, m); if (spent) { swipe.low = Math.min(swipe.low, m); return; } // `low` is the weakest event since the stop was reached
@@ -231,7 +250,7 @@ async function boot() {
     if (S.phase === 'level') { if (MOVE[e.code]) { keys.add(MOVE[e.code]); e.preventDefault(); } else if (!onControl && ['Enter', 'Space', 'Escape', 'KeyP'].includes(e.code)) { e.preventDefault(); pause(); } return; }
     if (S.phase === 'wrist') { if (!onControl && ['Enter', 'Space'].includes(e.code)) { e.preventDefault(); pull(); } return; }
     if (S.phase !== 'watch' || onControl) return; typed = (typed + e.key).slice(-3); if (typed === '007') return openSecret();
-    const act = { ArrowRight: () => stepBy(1), ArrowDown: () => stepBy(1), ArrowLeft: () => stepBy(-1), ArrowUp: () => stepBy(-1), PageDown: () => stepSection(1), PageUp: () => stepSection(-1), Home: () => go(0), End: () => go(COUNT - 1), KeyM: toggleSound, Escape: () => (S.sheet ? cover('') : go(0)) }[e.code]; if (act) { e.preventDefault(); act(); }
+    const act = { ArrowRight: () => stepBy(1), ArrowDown: () => stepBy(1), ArrowLeft: () => stepBy(-1), ArrowUp: () => stepBy(-1), PageDown: () => stepSection(1), PageUp: () => stepSection(-1), Home: () => go(0), End: () => go(COUNT - 1), KeyM: toggleSound, KeyC: () => (S.set ? crownIn() : crownOut()), Escape: () => (S.set ? crownIn() : S.sheet ? cover('') : go(0)) }[e.code]; if (act) { e.preventDefault(); act(); }
   });
   addEventListener('keyup', (e) => keys.delete(MOVE[e.code])); addEventListener('blur', () => keys.clear()); addEventListener('resize', () => { measure(); last.fill(9); });
   addEventListener('hashchange', () => { if (S.phase === 'watch') route(location.hash.slice(1)); });
@@ -259,16 +278,21 @@ async function boot() {
     if (S.phase === 'level' || S.phase === 'wrist') {
       S.raise += (S.raiseTo - S.raise) * (1 - Math.exp(-dt * (calm ? 60 : 5.2))); if (S.raiseTo - S.raise < 0.002) S.raise = S.raiseTo;
       const a = innerWidth / innerHeight, size = Math.min(0.74, 0.84 * a); level.camera.aspect = a; level.camera.fov = a < 1 ? 74 : 60; level.camera.updateProjectionMatrix(); level.update(dt, time, keys, S.raise, size, S.crown);
-      const blink = time % 1.1 < 0.72; if (S.phase === 'level') level.setHud([[coarse ? 'TAP TO PAUSE' : 'PRESS ENTER TO PAUSE', 320, 400, a < 1 ? 62 : 34, '#ffd23e'], ...(coarse ? [] : [['WASD  WALK     DRAG  LOOK', 320, 440, 20, '#c9d2d8']])], blink || time < 1); else level.setHud([[coarse ? 'TAP TO ENTER' : 'CLICK TO ENTER', 320, 452, a < 1 ? 62 : 34, '#ffd23e']], blink && S.raise > 0.85);
+      const blink = time % 1.1 < 0.72; if (S.phase === 'level') {
+        // The briefing types itself, then the prompt starts to blink.
+        const n = calm ? 99 : Math.floor((time - 0.5) * 24), typed = (text, from) => text.slice(0, Math.max(0, n - from)), brief = a < 1 ? [['MISSION 1', 320, 215, 44, '#c9d2d8'], ['FIND OUT', 320, 275, 58, '#ffffff'], ['WHO VIDHAN IS', 320, 335, 58, '#ffffff']] : [['MISSION 1', 28, 50, 20, '#c9d2d8', 'left'], ['FIND OUT WHO VIDHAN IS', 28, 82, 27, '#ffffff', 'left']]; let from = 0;
+        const lines = brief.map(([text, ...r]) => { const l = [typed(text, from), ...r]; from += text.length + 5; return l; }); if (blink && n > from) lines.push([coarse ? 'TAP TO START' : 'PRESS ENTER TO START THE MISSION', 320, a < 1 ? 425 : 400, a < 1 ? 62 : 30, '#ffd23e']); if (!coarse) lines.push(['WASD  WALK     DRAG  LOOK', 320, 440, 20, '#c9d2d8']);
+        level.setHud(lines, true);
+      } else level.setHud([[coarse ? 'TAP TO ENTER' : 'CLICK TO ENTER', 320, 452, a < 1 ? 62 : 34, '#ffd23e']], blink && S.raise > 0.85);
       post.bloom.enabled = post.shafts.enabled = post.motion.enabled = false; final.uPixel.value = Math.max(1, px / (a < 1 ? 420 : 270)); final.uRetro.value = 1; final.uSplit.value = 0; stage.renderer.shadowMap.autoUpdate = false; post.render(level.scene, level.camera, dt); return;
     }
     const full = S.gen > 3, inDay = S.phase === 'watch', t = tall(); stage.renderer.shadowMap.autoUpdate = S.gen > 1; post.bloom.enabled = full; final.uPixel.value = [1, px / 270, px / 480, 1, 1][S.gen]; final.uRetro.value = [0, 1, 0.6, 0, 0][S.gen]; final.uSplit.value = full ? 1 : 0;
 
     // the day
     if (inDay) {
-      J.idle += dt; if (J.idle > 0.13 && J.idle < 8 && J.to !== Math.round(J.to)) { settle(); J.idle = 9; }
+      J.idle += dt; if (J.idle > 0.13 && J.idle < 8 && !S.set && J.to !== Math.round(J.to)) { settle(); J.idle = 9; }
       if (calm) J.pos = J.to; else spring(J, jv, 'pos', J.to, dt, 44, 1); if (Math.abs(J.to - J.pos) < 0.0005 && Math.abs(jv.pos) < 0.002) J.pos = J.to;
-      const at = mod(Math.round(J.pos), COUNT); if (at !== S.stop) { arriveAt(at); settled = false; } const still = J.pos === J.to || Math.abs(J.to - J.pos) < 0.03 && J.idle > 0.2; if (still && !settled) { settled = true; rested(); } else if (!still && J.to !== Math.round(J.pos)) settled = false;
+      const at = mod(Math.round(J.pos), COUNT); if (at !== S.stop) { arriveAt(at); settled = false; } const still = J.pos === J.to || Math.abs(J.to - J.pos) < 0.03 && J.idle > 0.2; if (still && !settled && !S.set) { settled = true; rested(); } else if (!still && J.to !== Math.round(J.pos)) settled = false;
       ring(t);
     }
     const base = hourAt(J.pos), offTo = S.sheet === 'secret' ? nearest(7 / 60, base + J.off, 24) - base : S.open >= 0 ? projectHour(S.open) - 12 : 0; if (J.held !== null) shown.hour = J.held; else if (inDay) { if (calm) J.off = offTo; else spring(J, jv, 'off', offTo, dt, 40, 1); shown.hour = base + J.off; } else shown.hour = 10 + 9 / 60;
@@ -281,7 +305,7 @@ async function boot() {
     if (drag?.kind !== 'orbit') { spring(orbit, ov, 'x', 0, dt, 22, 0.7); spring(orbit, ov, 'y', nearest(0, orbit.y, TAU), dt, 22, 0.7); } else ov.x = ov.y = 0;
     const sway = full && !calm ? 1 : 0; sweep.t += dt; const intro = Math.exp(-sweep.t * 1.15), e = Math.max(0, cur.e * S.boom), u = clamp(cur.u * S.boom, 0, 1.05);
     watch.root.rotation.set(cur.rx + orbit.x + sway * (pointer.sy * 0.09 * (1 - 0.7 * cur.year) + Math.sin(time * 0.5) * 0.016), cur.ry + orbit.y + swing.y + sway * (pointer.sx * 0.13 + Math.sin(time * 0.37) * 0.024), cur.rz); watch.explode(e, u, cur.bx, cur.by);
-    watch.P.crown.position.x += S.crown * 0.12; if (S.arming) { watch.P.valve.position.x += shared.uPip.value * 0.043; watch.P.valve.position.y -= shared.uPip.value * 0.025; }
+    stem.a += (stem.to - stem.a) * (1 - Math.exp(-dt * 14)); watch.P.crown.rotation.x = stem.a; watch.P.crown.position.x += S.crown * 0.12; if (S.arming) { watch.P.valve.position.x += shared.uPip.value * 0.043; watch.P.valve.position.y -= shared.uPip.value * 0.025; }
 
     // camera: a fixed lens, shifted off its axis so that the watch leaves room for the text
     seen.set(cur.fx, cur.fy, cur.fz).applyEuler(eul.set(cur.rx, cur.ry, cur.rz)); const jit = S.shake * 0.16; camera.aspect = innerWidth / innerHeight; camera.position.set(seen.x + (Math.random() - 0.5) * jit, seen.y + cur.up + (Math.random() - 0.5) * jit, seen.z * 0.6 + cur.d); camera.updateProjectionMatrix();
@@ -305,12 +329,16 @@ async function boot() {
     const running = S.wheelOut < 0; wheelRun += ((running ? 1 : 0) - wheelRun) * (1 - Math.exp(-dt * (running ? 5 : 2.4)));
     const el = (performance.now() - t0.at) / 1000, n = Math.floor(el), f = el - n, snap = calm ? 1 : 1 - Math.exp(-f * 42) * Math.cos(f * 78); if (running) shown.second = t0.sec + n - 1 + snap;
     { const ms = performance.now(); if (chrono.on && running) chrono.ms += ms - chrono.at; chrono.at = ms; }
-    const aim60 = chrono.used ? Math.floor(chrono.ms / 125) / 8 : shown.second ?? 0;
-    if (chrono.was !== chrono.used || chrono.ms < chrono.from) { chrono.gap = calm ? 0 : nearest(chrono.hand, aim60, 60) - aim60; gv.gap = 0; } chrono.was = chrono.used; chrono.from = chrono.ms; // the hand flies to its new place
+    const mode = chrono.used ? 'stopwatch' : picked >= 0 ? `job${picked}` : S.set ? 'stopped' : 'clock'; if (mode === 'stopped' && chrono.was !== mode) chrono.still = shown.second ?? 0;
+    const aim60 = chrono.used ? Math.floor(chrono.ms / 125) / 8 : picked >= 0 ? watch.jobs[picked].hour * 5 : S.set ? chrono.still : shown.second ?? 0;
+    if (chrono.was !== mode || chrono.ms < chrono.from) { chrono.gap = calm ? 0 : nearest(chrono.hand, aim60, 60) - aim60; gv.gap = 0; } chrono.was = mode; chrono.from = chrono.ms; // the hand flies to its new place
     spring(chrono, gv, 'gap', 0, dt, 320, 0.62); chrono.hand = aim60 + chrono.gap;
     for (const k in pv) spring(watch.pressed, pv, k, pushed === k ? 1 : 0, dt, 1600, 0.8);
     watch.setTime(mod(hands.h, 12), chrono.hand);
     const s = here(); spring(shown, cv, 'counter', chrono.used ? Math.floor(chrono.ms / 60000) : S.open + 1, dt, calm ? 4000 : 60, 0.7); spring(shown, cv, 'year', s.year, dt, calm ? 4000 : 40, 0.8); watch.setCounters?.({ project: shown.counter, year: shown.year, hour: mod(shown.hour, 24) });
+
+    // the companies on the dial
+    const work = S.phase === 'watch' && !S.sheet && here().section === 'record' && Math.abs(J.pos - Math.round(J.pos)) < 0.3; watch.jobs.forEach((q, i) => { const to = !work ? 0 : i === picked ? 1.22 : 1; if (calm) q.s = to; else if (!work || time > (q.wait ?? 0)) spring(q, q.speed, 's', to, dt, ...(work ? [170, 0.62] : [170, 1])); if (!work) q.wait = time + 0.25 + i * 0.09; q.o.visible = q.s > 0.01; q.o.scale.setScalar(Math.max(0.001, q.s)); q.face.material.emissiveIntensity = i === picked ? 0.34 : 0.12; });
 
     // the year
     bars.visible = cur.year > 0.01; if (bars.visible) { const b = bars.material.uniforms, at = onFace((pointer.x + 1) / 2 * innerWidth, (pointer.y + 1) / 2 * innerHeight), i = cur.year > 0.9 && pointer.used && at.radius > 2.15 && at.radius < 4 && !drag ? Math.floor(mod(at.angle / TAU, 1) * year.days.length) : -1; b.on.value = calm ? 1 : clamp(cur.year, 0, 1); b.time.value = calm ? 0 : time; b.pick.value = i < 0 ? -1 : i / year.days.length;
@@ -323,11 +351,21 @@ async function boot() {
 
     // things in the page that follow things in the scene
     watch.root.updateMatrixWorld(); const pip = flat(watch.pip()); pip.x = clamp(pip.x, -40, innerWidth + 40); pip.y = clamp(pip.y, -40, innerHeight + 40); laser.update(dt, pip);
+    label(); { const ms = performance.now(); if (inDay && ms - mission.at < 1000) mission.ms += ms - mission.at; mission.at = ms; if (inDay && here().section === 'contact') report(); }
     if (inDay) { const m = Math.round(mod(shown.hour, 24) * 60) % 1440, text = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (text !== shownTime) { shownTime = text; $now.textContent = text; } const p = mod(J.pos, COUNT), a = Math.floor(p), x = mix(rail.x[a], a === COUNT - 1 ? rail.width + 40 : rail.x[a + 1], p - a); $now.style.transform = `translate3d(${x}px, 0, 0)`; $now.style.opacity = clamp(Math.min(p, COUNT - p) * 2, 0, 1); body.style.setProperty('--shade', S.sheet ? 1 : clamp(Math.min(p, COUNT - p) * 1.5, 0, 1)); if (s.section === 'contact' && n !== shown.n) { shown.n = n; $ist.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: PERSON.timeZone, hour: '2-digit', minute: '2-digit' }); } }
 
     // motion of the picture since the last frame, for the shutter
     seen.copy(origin).project(camera); post.motion.enabled = full && !calm; post.motion.shift.set((seen.x - before.x) / 2, (seen.y - before.y) / 2); post.motion.zoom = dPrev / cur.d - 1; post.motion.center.set(seen.x / 2 + 0.5, seen.y / 2 + 0.5); before.copy(seen); dPrev = cur.d;
     world.beforeRender(dt, time); post.render(scene, camera, dt);
+  }
+  // The label of the part under the pointer. While the crown is out, the label stays beside it.
+  const $tip = $('#tip'); let part = null, tipText = '';
+  function point(h) { const was = part; part = h && !S.sheet ? h : null; const job = part?.kind === 'job' ? part.index : -1; if (job >= 0) pickJob(job); else if (was?.kind === 'job') pickJob(kept); }
+  function label() {
+    const kind = S.phase !== 'watch' || S.sheet ? '' : S.set && !part?.kind.startsWith('pusher') ? 'crown' : coarse ? '' : part?.kind ?? '';
+    const text = kind === 'crown' ? (S.set ? (coarse ? 'Swipe to turn. Tap to push in' : 'Scroll to turn. Click to push in') : 'Pull out to stop time') : kind === 'pusher_start' ? (chrono.on ? 'Stop' : 'Start the stopwatch') : kind === 'pusher_reset' && chrono.used ? 'Back to zero' : kind === 'job' ? $('h3', rows[part.index]).textContent : '';
+    if (text !== tipText) { tipText = text; if (text) $tip.textContent = text; $tip.classList.toggle('on', !!text); } if (!text) return;
+    const h = watch.hits.find((n) => n.userData.kind === kind && (kind !== 'job' || n.userData.index === part.index)), p = flat(h.getWorldPosition(v3)), w = $tip.offsetWidth; $tip.style.transform = `translate(${clamp(p.x - (kind === 'job' ? w / 2 : w - 44), 12, innerWidth - w - 12)}px, ${clamp(p.y + (kind === 'job' ? 34 : 46), 70, innerHeight - 130)}px)`;
   }
   const $now = $('#now'), $ist = $('#ist');
 
@@ -336,5 +374,5 @@ async function boot() {
   if (direct) { await ready; enter(Math.max(0, first)); if (asked >= 0) openProject(asked); } else { body.dataset.phase = 'level'; ready.catch(plain); }
   addEventListener('pointerdown', () => { if (S.phase === 'watch' && !audio.running && !audio.muted) startSound(); }, { once: true });
   requestAnimationFrame(frame);
-  if (location.hostname === 'localhost') window.__watch = { S, J, hands, swing, chrono, camera, go, cover, openProject, cut: () => cut($('.plate', projects[S.open])), takeOut, cur, shown, audio, stage, level, get watch() { return watch; } };
+  if (location.hostname === 'localhost') window.__watch = { S, J, hands, swing, chrono, camera, stem, mission, crownIn, crownOut, pickJob, go, cover, openProject, cut: () => cut($('.plate', projects[S.open])), takeOut, cur, shown, audio, stage, level, get watch() { return watch; } };
 }

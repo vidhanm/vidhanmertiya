@@ -38,7 +38,7 @@ const project = (p) => `
       <p class="go">${p.links.map((l, k) => link(l, k ? '' : 'solid')).join('')}<button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
     </article>`;
 
-const job = (r) => `<li class="${r.now ? 'now ' : ''}${r.logo ? 'mark-row' : ''}">${r.logo ? `<img src="/watch/assets/logos/${r.logo}.png" width="48" height="48" alt="">` : ''}<h3>${esc(r.where)}</h3>${r.roles.map(([role, when]) => `<p${role ? '' : ' class="bare"'}><span>${esc(role)}</span><span class="when">${esc(when)}</span></p>`).join('')}</li>`;
+const job = (r, i) => `<li${r.logo ? ` data-job="${i}"` : ''} class="${r.now ? 'now ' : ''}${r.logo ? 'mark-row' : ''}">${r.logo ? `<img src="/watch/assets/logos/${r.logo}.png" width="48" height="48" alt="">` : ''}<h3>${r.logo ? `<button type="button">${esc(r.where)}</button>` : esc(r.where)}</h3>${r.roles.map(([role, when]) => `<p${role ? '' : ' class="bare"'}><span>${esc(role)}</span><span class="when">${esc(when)}</span></p>`).join('')}</li>`;
 
 const row = (slug) => { const i = PROJECTS.findIndex((p) => p.slug === slug); return `<li><button type="button" data-project="${i}"><b>${esc(PROJECTS[i].name)}</b> <span>${esc(PROJECTS[i].short)}</span></button></li>`; };
 
@@ -70,7 +70,8 @@ const html = `<!DOCTYPE html>
   <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="waves"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></g><path class="off" d="M15.8 9.6l4.8 4.8M20.6 9.6l-4.8 4.8"/></svg></button>
 </header>
 <button id="skip" type="button">Skip the intro</button>
-<button id="act" class="vh" type="button">Pause the game and look at the watch</button>
+<button id="act" class="vh" type="button">Start the mission</button>
+<p id="tip" aria-hidden="true"></p>
 <main id="top">
   <section aria-label="Start">
     <article class="card" id="hero" data-stop="0">
@@ -99,7 +100,7 @@ const html = `<!DOCTYPE html>
   </section>
   <section aria-label="Off duty">${card('offduty', `
       <h2 tabindex="-1">Lights out.</h2>
-      <p>I love watching movies. They are all on my ${link(['Letterboxd', LETTERBOXD])}.</p>
+      <p>I love watching movies. ${link(['Letterboxd', LETTERBOXD])}</p>
       <p>I'm a big fan of Steve Jobs.</p>
       <p>Build fast, ship fast, fail fast.</p>
       <p class="credit">Music: ${link(['GoldenEye 64 watch pause, remake by 777PROJEKT', 'https://www.youtube.com/watch?v=qoWCB8AUiP4'])}</p>
@@ -108,6 +109,7 @@ const html = `<!DOCTYPE html>
   <section aria-label="Contact">${card('contact', `
       <h2 tabindex="-1"><a href="mailto:${PERSON.email}">${PERSON.email.replace('@', '<wbr>@')}</a></h2>
       <p>It is <time id="ist">--:--</time> in India.</p>
+      <p id="spent"></p>
       <p class="go"><button id="copy" class="solid" type="button">Copy the address</button></p>
       <p class="links">${PERSON.links.map(([name, href]) => `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="${LOGOS[name]}"/></svg></a>`).join('')}</p>`)}
   </section>

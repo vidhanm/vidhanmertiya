@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { buildMaterials, crystalMaterial, fitShadow, shared } from './materials.js';
 import { dialPrint, bezelPrint, skyTexture, backPrint, wallPrint } from './textures.js';
+import { RECORD } from './data.js';
 import { barrierDisc } from './fx.js';
 import { createMovement, travel } from './movement.js';
 import { movementMaterials } from './movement-materials.js';
@@ -96,6 +97,14 @@ export async function loadWatch(stage, { mobile }) {
   addHit(new THREE.CylinderGeometry(0.32, 0.32, 0.6, 12), P.valve, 'valve', [2.3, 0, 0], [0, 0, Math.PI / 2]);
   const BUTTONS = [['pusher_start', 1], ['pusher_reset', -1]], pressed = { pusher_start: 0, pusher_reset: 0 }; // 1 is fully in
   for (const [k, side] of BUTTONS) addHit(new THREE.SphereGeometry(0.27, 12, 8), P[k], k, [2.27 * 0.875, side * 2.27 * 0.485, 0]);
+  // On the Work page the markers at 1, 2, 4 and 5 become the companies, the newest one first.
+  const jobs = await Promise.all(RECORD.map(async (r, i) => {
+    const hour = [1, 2, 4, 5][i], a = (hour / 12) * TAU, o = new THREE.Group(), img = await new THREE.ImageLoader().loadAsync(`/watch/assets/logos/${r.logo}.png`), c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.drawImage(img, 72, 5, 1, 1, 0, 0, 256, 256); g.drawImage(img, 34, 34, 188, 188); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.150, 0.158, 0.016, 64).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8e8ec, metalness: 1, roughness: 0.12 })), face = new THREE.Mesh(new THREE.CircleGeometry(0.139, 64), new THREE.MeshStandardMaterial({ map, roughness: 0.5, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12 }));
+    face.position.z = 0.0085; o.add(rim, face); o.position.set(1.245 * Math.sin(a), 1.245 * Math.cos(a), 0.049); o.scale.setScalar(0.001); o.visible = false; P.dial.add(o);
+    const hit = addHit(new THREE.CircleGeometry(0.2, 24), o, 'job', [0, 0, 0.02]); hit.userData.index = i; return { o, face, hour, s: 0, speed: { s: 0 } };
+  }));
   addHit(new THREE.RingGeometry(1.56, 2.12, 48), P.bezel, 'bezel', [0, 0, 0.5]);
   addHit(new THREE.CircleGeometry(1.5, 48), P.dial, 'dial', [0, 0, 0.02]);
 
@@ -111,7 +120,7 @@ export async function loadWatch(stage, { mobile }) {
   }
   const pipWorld = new THREE.Vector3(); let crystalOn = true;
   return {
-    root, P, rest, gears, hits, pressed, mats, crystal, shared, disc,
+    root, P, rest, gears, hits, pressed, jobs, mats, crystal, shared, disc,
     generation(g) { for (const m of meshes) { const { src, real } = m.userData; if (src === 'crystal') m.visible = crystalOn = g > 2; else m.material = g > 3 || src === 'back_disc' ? real : cheapMaterial(src, g); } },
     // e: 0 closed, 1 open. u: 1 clears the view of one wheel, and hangs the bezel above it at (bx, by).
     explode(e, u = 0, bx = 0, by = 0) {
@@ -126,7 +135,8 @@ export async function loadWatch(stage, { mobile }) {
       movement.explode(e, u);
       for (const k of ['crystal', 'hands', 'dial']) { P[k].position.y = rest[k].y + u * 9; P[k].visible = u < 0.93 && (k !== 'crystal' || crystalOn); }
       P.bezel.position.set(bx * u, by * u, P.bezel.position.z * (1 - u) + 0.75 * u);
-      P.crown.position.x = rest.crown.x + e * 0.5; for (const [k, side] of BUTTONS) { const p = pressed[k] * 0.05; P[k].position.x = rest[k].x + e * 0.3 - 0.875 * p; P[k].position.y = rest[k].y - side * 0.485 * p; } P.valve.position.x = rest.valve.x - e * 0.43; P.valve.position.y = rest.valve.y + e * 0.25;
+      P.crown.position.x = rest.crown.x + e * 0.5; { const a = P.crown.rotation.x; P.crown.position.y = rest.crown.y - 0.03 * Math.sin(a); P.crown.position.z -= 0.03 * (1 - Math.cos(a)); } // it turns on its own axis, which lies a little below the zero of the case
+      for (const [k, side] of BUTTONS) { const p = pressed[k] * 0.05; P[k].position.x = rest[k].x + e * 0.3 - 0.875 * p; P[k].position.y = rest[k].y - side * 0.485 * p; } P.valve.position.x = rest.valve.x - e * 0.43; P.valve.position.y = rest.valve.y + e * 0.25;
       P.bracelet_top.position.y = rest.bracelet_top.y + e * 0.5; P.bracelet_bottom.position.y = rest.bracelet_bottom.y - e * 0.5;
     },
     turnGears: movement.turn,

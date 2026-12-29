@@ -13,9 +13,9 @@
 <link rel="icon" href="/watch/assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/watch/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/watch/assets/watch.glb?v=2a62f96e45" as="fetch" crossorigin>
-<link rel="stylesheet" href="/css/watch.css?v=fa97c4bb92">
+<link rel="stylesheet" href="/css/watch.css?v=1cbf16e750">
 <script>document.documentElement.classList.add('js')</script>
-<script type="module" src="/js/watch.js?v=dea5f9e585"></script>
+<script type="module" src="/js/watch.js?v=a870f71eba"></script>
 </head>
 <body data-phase="boot">
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -26,7 +26,8 @@
   <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="waves"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></g><path class="off" d="M15.8 9.6l4.8 4.8M20.6 9.6l-4.8 4.8"/></svg></button>
 </header>
 <button id="skip" type="button">Skip the intro</button>
-<button id="act" class="vh" type="button">Pause the game and look at the watch</button>
+<button id="act" class="vh" type="button">Start the mission</button>
+<p id="tip" aria-hidden="true"></p>
 <main id="top">
   <section aria-label="Start">
     <article class="card" id="hero" data-stop="0">
@@ -43,7 +44,7 @@
   <section aria-label="Work">
     <article class="card" id="card-record" data-stop="2">
       <h2 tabindex="-1">Work</h2>
-      <ul class="jobs"><li class="now mark-row"><img src="/watch/assets/logos/identity-labs.png" width="48" height="48" alt=""><h3>Identity Labs</h3><p><span>Engineer</span><span class="when">June 2026 to present</span></p></li><li class="mark-row"><img src="/watch/assets/logos/riverline.png" width="48" height="48" alt=""><h3>Riverline</h3><p><span>Software Engineering Intern</span><span class="when">Jan 2026</span></p></li><li class="mark-row"><img src="/watch/assets/logos/ground-zero.png" width="48" height="48" alt=""><h3>Ground Zero</h3><p><span>Social Media Intern</span><span class="when">Jul 2024</span></p></li><li class="mark-row"><img src="/watch/assets/logos/quest-alliance.png" width="48" height="48" alt=""><h3>Quest Alliance</h3><p><span>Data Intern</span><span class="when">Dec 2023 to Feb 2024</span></p><p><span>Intern</span><span class="when">Sep to Nov 2021</span></p></li></ul>
+      <ul class="jobs"><li data-job="0" class="now mark-row"><img src="/watch/assets/logos/identity-labs.png" width="48" height="48" alt=""><h3><button type="button">Identity Labs</button></h3><p><span>Engineer</span><span class="when">June 2026 to present</span></p></li><li data-job="1" class="mark-row"><img src="/watch/assets/logos/riverline.png" width="48" height="48" alt=""><h3><button type="button">Riverline</button></h3><p><span>Software Engineering Intern</span><span class="when">Jan 2026</span></p></li><li data-job="2" class="mark-row"><img src="/watch/assets/logos/ground-zero.png" width="48" height="48" alt=""><h3><button type="button">Ground Zero</button></h3><p><span>Social Media Intern</span><span class="when">Jul 2024</span></p></li><li data-job="3" class="mark-row"><img src="/watch/assets/logos/quest-alliance.png" width="48" height="48" alt=""><h3><button type="button">Quest Alliance</button></h3><p><span>Data Intern</span><span class="when">Dec 2023 to Feb 2024</span></p><p><span>Intern</span><span class="when">Sep to Nov 2021</span></p></li></ul>
     </article>
   </section>
   <section aria-label="Projects">
@@ -64,7 +65,7 @@
   <section aria-label="Off duty">
     <article class="card" id="card-offduty" data-stop="5">
       <h2 tabindex="-1">Lights out.</h2>
-      <p>I love watching movies. They are all on my <a href="https://letterboxd.com/witcher23/" target="_blank" rel="noopener">Letterboxd</a>.</p>
+      <p>I love watching movies. <a href="https://letterboxd.com/witcher23/" target="_blank" rel="noopener">Letterboxd</a></p>
       <p>I'm a big fan of Steve Jobs.</p>
       <p>Build fast, ship fast, fail fast.</p>
       <p class="credit">Music: <a href="https://www.youtube.com/watch?v=qoWCB8AUiP4" target="_blank" rel="noopener">GoldenEye 64 watch pause, remake by 777PROJEKT</a></p>
@@ -75,6 +76,7 @@
     <article class="card" id="card-contact" data-stop="6">
       <h2 tabindex="-1"><a href="mailto:vidhanmertiya.vm@gmail.com">vidhanmertiya.vm<wbr>@gmail.com</a></h2>
       <p>It is <time id="ist">--:--</time> in India.</p>
+      <p id="spent"></p>
       <p class="go"><button id="copy" class="solid" type="button">Copy the address</button></p>
       <p class="links"><a href="https://github.com/vidhanm" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><a href="https://linkedin.com/in/vidhanmertiya" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a><a href="https://x.com/vidhanmertiya" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a></p>
     </article>

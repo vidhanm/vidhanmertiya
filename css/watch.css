@@ -105,6 +105,12 @@ body.stopped .wheel { color: var(--red); }
 .links a:is(:hover, :focus-visible) { opacity: 1; }
 #secret { --hot: #8dffd2; }
 #card-offduty h2 ~ p + p { margin-top: 12px; } #card-offduty .credit, #card-offduty .hint { margin-top: 24px !important; }
+/* A short label beside a part of the watch that can be used. */
+#tip { position: fixed; z-index: 4; left: 0; top: 0; padding: 5px 11px 6px; background: rgba(2, 6, 10, .82); color: var(--paper); font-size: 16px; line-height: 1.3; white-space: nowrap; border-radius: 2px; pointer-events: none; opacity: 0; transition: opacity .18s; }
+#tip.on { opacity: 1; }
+.jobs [data-job] { transition: opacity .25s; } .jobs.one [data-job]:not(.on) { opacity: .34; }
+.jobs h3 button { font-weight: inherit; letter-spacing: inherit; text-align: left; }
+#spent { margin-top: 4px; font-variant-numeric: tabular-nums; } #spent:empty { display: none; } #spent.done { color: #8dffd2; }
 /* The rail is the day: one mark for each hour that has a stop. */
 #rail { position: fixed; z-index: 5; left: var(--gap); right: var(--gap); bottom: calc(var(--gap) * .55); touch-action: none; cursor: ew-resize; padding-top: 34px; }
 #rail ol { list-style: none; padding: 0; display: flex; }
@@ -113,6 +119,7 @@ body.stopped .wheel { color: var(--red); }
 #rail i { position: absolute; left: 0; top: 0; width: 1.5px; height: 9px; background: currentColor; opacity: .75; } #rail li:has(span) i { height: 15px; opacity: 1; }
 #rail span { position: absolute; left: 0; top: 21px; line-height: 1.3; white-space: nowrap; }
 #rail [aria-current=true] { color: var(--paper); }
+#rail [data-seen] i { background: #8dffd2; opacity: 1; }
 #now { position: absolute; left: 0; top: 0; will-change: transform; font-variant-numeric: tabular-nums; font-size: 18px; line-height: 1; pointer-events: none; color: var(--paper); }
 #now::after { content: ''; position: absolute; left: -5px; top: 22px; border: 5.5px solid transparent; border-top: 8px solid var(--red); border-bottom: 0; }
 @media (hover: hover) {
@@ -158,7 +165,7 @@ body.stopped .wheel { color: var(--red); }
 
 /* ---- without the 3D stage: a normal page ---- */
 body.plain, html:not(.js) body { overflow: auto; height: auto; touch-action: auto; user-select: auto; max-width: 46rem; margin: 0 auto; padding: 0 24px 80px; }
-body.plain :is(#stage, #beam, #load, #skip, #act, #sound, .plate, .wheel, .all, .hint, #secret, #rail), html:not(.js) :is(#stage, #beam, #load, #skip, #act, #sound, .plate, .wheel, .all, .hint, #secret, #rail), body.plain::before, body.plain::after { display: none !important; }
+body.plain :is(#tip, #spent, #stage, #beam, #load, #skip, #act, #sound, .plate, .wheel, .all, .hint, #secret, #rail), html:not(.js) :is(#tip, #spent, #stage, #beam, #load, #skip, #act, #sound, .plate, .wheel, .all, .hint, #secret, #rail), body.plain::before, body.plain::after { display: none !important; }
 body.plain :is(header, .card, .project), html:not(.js) :is(header, .card, .project) { position: static !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto; transform: none !important; width: auto !important; max-height: none !important; overflow: visible !important; padding: 26px 0 !important; -webkit-mask: none !important; mask: none !important; }
 body.plain #card-missions, html:not(.js) #card-missions { display: none; }
 body.plain main { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
