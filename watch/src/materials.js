@@ -172,7 +172,7 @@ const OPENING = /* glsl */`
 
 export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
   const M = {};
-  M.steel_polished = patch(std({ color: 0xd9dbe0, metalness: 1, roughness: 0.055 }), worn('.22', '.075'), 'polished');
+  M.steel_polished = patch(std({ color: 0xd9dbe0, metalness: 1, roughness: 0.055 }), worn('.30', '.075'), 'polished');
   M.steel_linear = patch(std({ color: 0xb9bbc0, metalness: 1, roughness: 0.30, anisotropy: 0.75 }), brushed('linear'), 'linear');
   M.steel_circular = patch(std({ color: 0xb9bbc0, metalness: 1, roughness: 0.30, anisotropy: 0.7 }), brushed('circular'), 'circular');
   M.white_gold = patch(std({ color: 0xe8e8ec, metalness: 1, roughness: 0.09 }), worn('.16', '.05'), 'gold');
@@ -186,7 +186,7 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
   M.dial = patch(std({ color: 0x0f3c7c, metalness: 0.92, roughness: 0.30, clearcoat: 0.42, clearcoatRoughness: 0.05, anisotropy: 0.62 }), {
     uniforms: { uPrint: { value: dialTex } },
     pars: `${PRINT}\n${HANDS}
-      const float CUT = .0052; // depth of the laser cut
+      const float CUT = .0038; // depth of the laser cut
       vec2 waveField(vec2 p){
         float wob = .62 * sin(p.x * 5.4 + .5 * sin(p.y * 1.7) + uTime * 1.4 * uWater) + .16 * sin(p.x * 11.3 - uTime * uWater);
         return vec2(p.y * 7.6 + wob, .62 * 5.4 * cos(p.x * 5.4 + uTime * 1.4 * uWater));
@@ -203,15 +203,15 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
       float rad = length(vObj.xy), ang = atan(vObj.y, vObj.x);
       float rays = (vnoise(vec2(ang * 150., rad * 2.)) * .6 + vnoise(vec2(ang * 410., rad * 5. + 9.)) * .4) - .5; rays *= soft(fwidth(ang) * 90.);
       diffuseColor.rgb *= mix(1.20, .20, smoothstep(.40, 1.50, rad)) * (1. + rays * .5);
-      diffuseColor.rgb *= mix(1., .52, groove) * (1. - .55 * shade * near) * (1. - .55 * inkShade);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30, .46, .70) * mix(1., .25, smoothstep(.6, 1.45, rad)), wall * near * .8);
+      diffuseColor.rgb *= mix(1., .74, groove) * (1. - .38 * shade * near) * (1. - .55 * inkShade);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30, .46, .70) * mix(1., .25, smoothstep(.6, 1.45, rad)), wall * near * .38);
       diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb / max(ink.a, .001) * .90, ink.a);
       cover = handCover(vObj.xy, 0.) * (1. - .35 * groove) * (1. - .4 * inkShade);`,
     rough: `roughnessFactor = mix(mix(roughnessFactor + rays * .16, .46, groove), .42, ink.a); metalnessFactor *= 1. - ink.a;`,
     normal: `
       float edge = .045, ex = fract(wf.x);
       float up = smoothstep(.30 - edge, .30, ex) * (1. - smoothstep(.30, .30 + edge * .4, ex)), dn = smoothstep(.72 - edge * .4, .72, ex) * (1. - smoothstep(.72, .72 + edge, ex));
-      vec2 wg = normalize(grad); float wk = (up - dn) * .85 * (1. - ink.a) * soft(waa * 3.);
+      vec2 wg = normalize(grad); float wk = (up - dn) * .46 * (1. - ink.a) * soft(waa * 3.);
       vec2 tang = vec2(-vObj.y, vObj.x) / max(rad, .05);
       normal = normalize(normal + toView(vec3(wg * wk + tang * rays * .13 * (1. - ink.a) * (1. - groove), 0.)) + vec3(inkTilt * .8, 0.));`,
     emissive: `totalEmissiveRadiance += mix(vec3(.75, .06, .03), vec3(.07, .50, .86), smoothstep(.2, .7, ink.b / max(ink.r, .01))) * ink.a * uLume * .42;`,

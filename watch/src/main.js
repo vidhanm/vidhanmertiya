@@ -10,7 +10,7 @@ import { bigType, dust, sparks, yearRing, gunBarrel } from './fx.js';
 import year from './github.json';
 import { shared } from './materials.js';
 import { SECTIONS, PERSON } from './data.js';
-import { STOPS, COUNT, mod, nearest, stopAt, firstOf, bySlug, hourAt, skyAt, posFor, projectHour, projectAt } from './journey.js';
+import { STOPS, COUNT, mod, nearest, stopAt, firstOf, bySlug, hourAt, span, skyAt, posFor, projectHour, projectAt } from './journey.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const body = document.body, TAU = Math.PI * 2, SIXTH = TAU / 6, FIRST = firstOf('missions');
@@ -169,10 +169,17 @@ async function boot() {
   const flat = (v) => { v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
   // Position on the face of the watch for a point of the screen: the angle runs clockwise from 12, the radius is in centimetres.
   function onFace(x, y) { const c = flat(watch.root.getWorldPosition(v3)), up = flat(watch.root.localToWorld(v3.set(0, 1, 0))), right = flat(watch.root.localToWorld(v3.set(1, 0, 0))), a = right.x - c.x, b = up.x - c.x, d = right.y - c.y, e = up.y - c.y, det = a * e - b * d || 1, X = x - c.x, Y = y - c.y, u = (e * X - b * Y) / det, v = (a * Y - d * X) / det; return { angle: Math.atan2(u, v), radius: Math.hypot(u, v) }; }
+  // The stopwatch. The upper button starts and stops it. The lower button sends it to zero: a running one starts again, a stopped one gives the hands back.
+  // The big hand counts the seconds in eighths, like the beat of the movement, and the small dial with the scale to 10 counts the minutes.
+  const chrono = { on: false, used: false, ms: 0, at: 0, gap: 0, hand: 0 }, gv = { gap: 0 }, pv = { pusher_start: 0, pusher_reset: 0 }; let pushed = '';
+  function press(kind) {
+    if (kind === 'pusher_start') { chrono.on = !chrono.on; if (!chrono.used) { chrono.used = true; chrono.ms = 0; } } else { if (!chrono.on) chrono.used = false; chrono.ms = 0; shown.counter = mod(shown.counter, 10); }
+  }
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId); const hit = pick(e.clientX, e.clientY), face = S.phase === 'watch' && Math.cos(cur.ry) > 0.5;
-    drag = { kind: S.phase !== 'watch' ? 'look' : hit?.kind === 'bezel' && face ? 'bezel' : hit?.kind === 'dial' && face ? 'hand' : e.pointerType === 'touch' ? 'swipe' : 'orbit', hit, x: e.clientX, y: e.clientY, moved: 0, last: 0 };
+    drag = { kind: S.phase !== 'watch' ? 'look' : hit?.kind === 'bezel' && face ? 'bezel' : hit?.kind === 'dial' && face ? 'hand' : e.pointerType === 'touch' ? 'swipe' : 'orbit', hit, x: e.clientX, y: e.clientY, moved: 0, last: 0, touch: e.pointerType === 'touch' };
+    if (hit?.kind.startsWith('pusher')) { pushed = hit.kind; audio.unlock(); audio.pusher(true); buzz(8); if (e.pointerType !== 'touch') press(pushed); } // a finger may also begin a swipe here, so a touch counts only when it ends in place
     if (drag.kind === 'hand') drag.hour = onFace(e.clientX, e.clientY).radius < 0.8; // the inner dial moves the hour hand
     if (drag.kind === 'bezel') { drag.from = bez.a; drag.last = onFace(e.clientX, e.clientY).angle; bez.held = true; } canvas.classList.add('drag');
   });
@@ -188,24 +195,35 @@ async function boot() {
     else { orbit.vx = orbit.vy = 0; orbit.y += dx * 0.006; orbit.x = clamp(orbit.x + dy * 0.005, -1.2, 1.2); }
   });
   function release() {
+    if (pushed) { pushed = ''; audio.pusher(false); }
     if (!drag) return; const d = drag; drag = null; canvas.classList.remove('drag'); bez.held = false;
     if (d.kind === 'bezel') { if (d.moved < 6) return stepSection(1); const n = Math.round((bez.a - d.from) / SIXTH); if (n) stepSection(n); return; } // ten minutes on the bezel are one section
     if (d.kind === 'hand' && J.held !== null) { const m = mod(J.held * 60, 720), secret = Math.abs(m - 7) < (d.hour ? 5 : 1.6); 
       J.off = nearest(J.held - hourAt(J.pos), 0, 24); jv.off = 0; const at = projectAt(J.held); J.held = null; if (secret) openSecret(); else if (at >= 0) openProject(at); return; }
     if (d.kind === 'swipe') { J.idle = 1; if (d.moved > 8) return; }
-    if (d.moved > 8) return; if (S.phase === 'level') return pause(); if (S.phase === 'wrist') return pull();
+    if (d.moved > 8) return; if (d.touch && d.hit?.kind.startsWith('pusher')) return press(d.hit.kind); if (S.phase === 'level') return pause(); if (S.phase === 'wrist') return pull();
     if (d.hit?.kind === 'gear') openProject(d.hit.index); else if (d.hit?.kind === 'valve') go(FIRST); else if (d.hit?.kind === 'crown') { S.crownTo = 1; audio.crown(); setTimeout(() => { S.crownTo = 0; audio.crown(); }, 260); }
   }
-  addEventListener('pointerup', release); addEventListener('pointercancel', () => { if (drag?.kind === 'swipe') J.idle = 1; drag = null; J.held = null; bez.held = false; canvas.classList.remove('drag'); });
+  addEventListener('pointerup', release); addEventListener('pointercancel', () => { pushed = ''; if (drag?.kind === 'swipe') J.idle = 1; drag = null; J.held = null; bez.held = false; canvas.classList.remove('drag'); });
   { let s = null; const main = $('main'); // a sideways swipe on the text also moves the day
     main.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && S.phase === 'watch') s = { x: e.clientX, y: e.clientY, on: false }; });
     main.addEventListener('pointermove', (e) => { if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.on && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) s.on = true; if (s.on) { glide(-dx / (innerWidth * 0.8)); s.x = e.clientX; s.y = e.clientY; J.idle = -1e9; } });
     for (const n of ['pointerup', 'pointercancel']) main.addEventListener(n, () => { if (s?.on) J.idle = 1; s = null; }); }
   function openSecret() { if (S.sheet === 'secret') return; audio.whoosh(1.2); if (!calm) { setTimeout(() => audio.crown(), 1250); } cover('secret'); }
 
+  // One swipe moves one stop. A trackpad sends scroll events long after the fingers leave it, so everything after that stop is dropped
+  // until a new swipe starts: a pause, a turn of direction, a stream that grows again, or a wheel that keeps its strength.
+  const swipe = { at: -1e9, start: 0, from: 0, dir: 0, peak: 0, low: 0 };
+  function wheel(px) {
+    const d = clamp(px, -160, 160) / 230, t = performance.now(), m = Math.abs(px), dir = Math.sign(px), since = t - swipe.start; if (!dir) return; if (S.open >= 0) return glide(d);
+    let spent = Math.abs(J.to - swipe.from) >= 1;
+    if (t - swipe.at > 160 || dir !== swipe.dir || (spent && m > 24 && ((since > 450 && m > swipe.low * 1.8) || (since > 750 && m > swipe.peak * 0.9)))) { Object.assign(swipe, { start: t, from: Math.round(J.to), dir, peak: 0, low: 1e9 }); spent = false; }
+    swipe.at = t; swipe.peak = Math.max(swipe.peak, m); if (spent) { swipe.low = Math.min(swipe.low, m); return; } // `low` is the weakest event since the stop was reached
+    glide(clamp(J.to + d, swipe.from - 1, swipe.from + 1) - J.to);
+  }
   addEventListener('wheel', (e) => {
     if (S.phase !== 'watch') return; const c = e.target.closest?.('.card, .sheet'), d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX, px = e.deltaMode === 1 ? d * 30 : d;
-    if (c && c.scrollHeight > c.clientHeight + 4 && !(px > 0 ? c.scrollTop + c.clientHeight >= c.scrollHeight - 2 : c.scrollTop <= 1)) return; glide(clamp(px, -160, 160) / 230);
+    if (c && c.scrollHeight > c.clientHeight + 4 && !(px > 0 ? c.scrollTop + c.clientHeight >= c.scrollHeight - 2 : c.scrollTop <= 1)) return; wheel(px);
   }, { passive: true });
   const MOVE = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' }; let typed = '';
   addEventListener('keydown', (e) => {
@@ -221,12 +239,16 @@ async function boot() {
   // ---------------------------------------------------------------- frame
   const spring = (o, v, k, to, dt, s, z) => { const w = Math.sqrt(s), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let x = o[k], y = v[k]; for (let i = 0; i < n; i++) { y += (s * (to - x) - 2 * z * w * y) * h; x += y * h; } o[k] = x; v[k] = y; };
   const WARM = new THREE.Color(0xfff1de), jv = { pos: 0, off: 0 }, bv = { a: 0 }, sv = { boom: 0 }, ov = { x: 0, y: 0 }, goal = filled({}), eul = new THREE.Euler(), rot = new THREE.Matrix4(), seen = new THREE.Vector3(), before = new THREE.Vector3(), origin = new THREE.Vector3();
+  // Bounce follows Apple's talk "Designing Fluid Interfaces": only heavy parts have it, it comes from their own speed, and it stays small.
+  // The number after the stiffness is the damping: 1 does not bounce, 0.8 is Apple's "20% bounce". Text, sky and light keep 1.
+  const HANDS = [44, 0.82], OPENS = [46, 0.74], BODY = [34, 0.3], hands = { h: hourAt(0) }, hv = { h: 0 }, swing = { y: 0 }, wv = { y: 0 };
   const shown = { hour: hourAt(0), counter: 0, year: 2026, counterV: 0, yearV: 0 }, cv = { counter: 0, year: 0, hour: 0 };
   function fit(g, focus) { const a = innerWidth / innerHeight; if (tall()) g.d *= focus.near ? 1.3 : Math.max(1, mix(0.84 / a, Math.max(0.86 / a, 1.72), clamp(g.side, 0, 1))); else if (a < 1.5) g.d *= 1.5 / a; return g; }
   function aimPose() {
     let near = false;
     if (S.phase !== 'watch') Object.assign(goal, REST, POSE.front); else if (S.sheet === 'secret') Object.assign(goal, REST, POSE.secret); else if (S.open >= 0) Object.assign(goal, gearPoses[S.open]), near = true;
-    else { const at = J.held === null ? J.pos : J.pose, k = Math.floor(at), f = ease(at - k), a = poses[mod(k, COUNT)], b = poses[mod(k + 1, COUNT)]; for (const n of KEYS) goal[n] = mix(a[n], b[n], f); if (Math.abs(a.ry - b.ry) > Math.PI) goal.ry = mix(a.ry, nearest(b.ry, a.ry, TAU), f); near = goal.d < 8; }
+    else { const at = J.held === null ? J.pos : J.pose, k = Math.floor(at), f = ease(at - k), a = poses[mod(k, COUNT)], b = poses[mod(k + 1, COUNT)]; for (const n of KEYS) goal[n] = mix(a[n], b[n], f); if (Math.abs(a.ry - b.ry) > Math.PI) goal.ry = mix(a.ry, nearest(b.ry, a.ry, TAU), f); near = goal.d < 8;
+      if (J.held === null) { const n = Math.floor(J.to); goal.e = mix(poses[mod(n, COUNT)].e, poses[mod(n + 1, COUNT)].e, ease(J.to - n)); } } // the parts aim at the stop itself, so they can pass it and settle
     return fit(goal, { near });
   }
   let prev = performance.now(), time = 0, wheelRun = 1, dPrev = 13, settled = true;
@@ -245,18 +267,20 @@ async function boot() {
     // the day
     if (inDay) {
       J.idle += dt; if (J.idle > 0.13 && J.idle < 8 && J.to !== Math.round(J.to)) { settle(); J.idle = 9; }
-      if (calm) J.pos = J.to; else spring(J, jv, 'pos', J.to, dt, 58, 1); if (Math.abs(J.to - J.pos) < 0.0005 && Math.abs(jv.pos) < 0.002) J.pos = J.to;
+      if (calm) J.pos = J.to; else spring(J, jv, 'pos', J.to, dt, 44, 1); if (Math.abs(J.to - J.pos) < 0.0005 && Math.abs(jv.pos) < 0.002) J.pos = J.to;
       const at = mod(Math.round(J.pos), COUNT); if (at !== S.stop) { arriveAt(at); settled = false; } const still = J.pos === J.to || Math.abs(J.to - J.pos) < 0.03 && J.idle > 0.2; if (still && !settled) { settled = true; rested(); } else if (!still && J.to !== Math.round(J.pos)) settled = false;
       ring(t);
     }
     const base = hourAt(J.pos), offTo = S.sheet === 'secret' ? nearest(7 / 60, base + J.off, 24) - base : S.open >= 0 ? projectHour(S.open) - 12 : 0; if (J.held !== null) shown.hour = J.held; else if (inDay) { if (calm) J.off = offTo; else spring(J, jv, 'off', offTo, dt, 40, 1); shown.hour = base + J.off; } else shown.hour = 10 + 9 / 60;
+    if (calm || !inDay || J.held !== null) { hands.h = shown.hour; hv.h = 0; } else { hands.h = nearest(hands.h, shown.hour, 24); spring(hands, hv, 'h', shown.hour + span(J.to) - span(J.pos) + offTo - J.off, dt, ...HANDS); }
+    if (calm) swing.y = 0; else spring(swing, wv, 'y', inDay ? clamp(jv.pos, -3, 3) * 0.075 : 0, dt, ...BODY);
 
     // pose
-    const g = aimPose(); for (const k of KEYS) { if (calm) cur[k] = g[k]; else spring(cur, vel, k, k === 'ry' ? nearest(g.ry, cur.ry, TAU) : g[k], dt, k === 'type' ? 14 : 70, 1); }
+    const g = aimPose(); for (const k of KEYS) { if (calm) cur[k] = g[k]; else spring(cur, vel, k, k === 'ry' ? nearest(g.ry, cur.ry, TAU) : g[k], dt, ...(k === 'e' ? OPENS : [k === 'type' ? 14 : 70, 1])); }
     if (S.blown) { if (calm) S.boom = 1; else spring(S, sv, 'boom', 1, dt, 30, 0.6); } if (S.boomV) { sv.boom = S.boomV; S.boomV = 0; }
     if (drag?.kind !== 'orbit') { spring(orbit, ov, 'x', 0, dt, 22, 0.7); spring(orbit, ov, 'y', nearest(0, orbit.y, TAU), dt, 22, 0.7); } else ov.x = ov.y = 0;
-    const sway = full && !calm ? 1 : 0; sweep.t += dt; const intro = Math.exp(-sweep.t * 1.15), e = cur.e * S.boom, u = clamp(cur.u * S.boom, 0, 1.05);
-    watch.root.rotation.set(cur.rx + orbit.x + sway * (pointer.sy * 0.09 * (1 - 0.7 * cur.year) + Math.sin(time * 0.5) * 0.016), cur.ry + orbit.y + sway * (pointer.sx * 0.13 + Math.sin(time * 0.37) * 0.024), cur.rz); watch.explode(e, u, cur.bx, cur.by);
+    const sway = full && !calm ? 1 : 0; sweep.t += dt; const intro = Math.exp(-sweep.t * 1.15), e = Math.max(0, cur.e * S.boom), u = clamp(cur.u * S.boom, 0, 1.05);
+    watch.root.rotation.set(cur.rx + orbit.x + sway * (pointer.sy * 0.09 * (1 - 0.7 * cur.year) + Math.sin(time * 0.5) * 0.016), cur.ry + orbit.y + swing.y + sway * (pointer.sx * 0.13 + Math.sin(time * 0.37) * 0.024), cur.rz); watch.explode(e, u, cur.bx, cur.by);
     watch.P.crown.position.x += S.crown * 0.12; if (S.arming) { watch.P.valve.position.x += shared.uPip.value * 0.043; watch.P.valve.position.y -= shared.uPip.value * 0.025; }
 
     // camera: a fixed lens, shifted off its axis so that the watch leaves room for the text
@@ -280,8 +304,13 @@ async function boot() {
     if (!bez.held) { if (calm) bez.a = bezelGoal(); else spring(bez, bv, 'a', bezelGoal(), dt, 90, 0.74); detents(time); } else bv.a = 0; watch.P.bezel.rotation.z = bez.a; shared.uPick.value = bez.a;
     const running = S.wheelOut < 0; wheelRun += ((running ? 1 : 0) - wheelRun) * (1 - Math.exp(-dt * (running ? 5 : 2.4)));
     const el = (performance.now() - t0.at) / 1000, n = Math.floor(el), f = el - n, snap = calm ? 1 : 1 - Math.exp(-f * 42) * Math.cos(f * 78); if (running) shown.second = t0.sec + n - 1 + snap;
-    watch.setTime(mod(shown.hour, 12), shown.second ?? 0);
-    const s = here(); spring(shown, cv, 'counter', S.open + 1, dt, calm ? 4000 : 60, 0.7); spring(shown, cv, 'year', s.year, dt, calm ? 4000 : 40, 0.8); watch.setCounters?.({ project: shown.counter, year: shown.year, hour: mod(shown.hour, 24) });
+    { const ms = performance.now(); if (chrono.on && running) chrono.ms += ms - chrono.at; chrono.at = ms; }
+    const aim60 = chrono.used ? Math.floor(chrono.ms / 125) / 8 : shown.second ?? 0;
+    if (chrono.was !== chrono.used || chrono.ms < chrono.from) { chrono.gap = calm ? 0 : nearest(chrono.hand, aim60, 60) - aim60; gv.gap = 0; } chrono.was = chrono.used; chrono.from = chrono.ms; // the hand flies to its new place
+    spring(chrono, gv, 'gap', 0, dt, 320, 0.62); chrono.hand = aim60 + chrono.gap;
+    for (const k in pv) spring(watch.pressed, pv, k, pushed === k ? 1 : 0, dt, 1600, 0.8);
+    watch.setTime(mod(hands.h, 12), chrono.hand);
+    const s = here(); spring(shown, cv, 'counter', chrono.used ? Math.floor(chrono.ms / 60000) : S.open + 1, dt, calm ? 4000 : 60, 0.7); spring(shown, cv, 'year', s.year, dt, calm ? 4000 : 40, 0.8); watch.setCounters?.({ project: shown.counter, year: shown.year, hour: mod(shown.hour, 24) });
 
     // the year
     bars.visible = cur.year > 0.01; if (bars.visible) { const b = bars.material.uniforms, at = onFace((pointer.x + 1) / 2 * innerWidth, (pointer.y + 1) / 2 * innerHeight), i = cur.year > 0.9 && pointer.used && at.radius > 2.15 && at.radius < 4 && !drag ? Math.floor(mod(at.angle / TAU, 1) * year.days.length) : -1; b.on.value = calm ? 1 : clamp(cur.year, 0, 1); b.time.value = calm ? 0 : time; b.pick.value = i < 0 ? -1 : i / year.days.length;
@@ -307,5 +336,5 @@ async function boot() {
   if (direct) { await ready; enter(Math.max(0, first)); if (asked >= 0) openProject(asked); } else { body.dataset.phase = 'level'; ready.catch(plain); }
   addEventListener('pointerdown', () => { if (S.phase === 'watch' && !audio.running && !audio.muted) startSound(); }, { once: true });
   requestAnimationFrame(frame);
-  if (location.hostname === 'localhost') window.__watch = { S, J, go, cover, openProject, cut: () => cut($('.plate', projects[S.open])), takeOut, cur, shown, audio, stage, level, get watch() { return watch; } };
+  if (location.hostname === 'localhost') window.__watch = { S, J, hands, swing, chrono, camera, go, cover, openProject, cut: () => cut($('.plate', projects[S.open])), takeOut, cur, shown, audio, stage, level, get watch() { return watch; } };
 }

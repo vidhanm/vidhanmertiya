@@ -243,8 +243,8 @@ const BOX = /* glsl */`varying vec3 vD; uniform int uSet;
   float h1(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y), mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
   void main(){ vec3 d = normalize(vD), c;
-    if (uSet == 0) c = vec3(box(d, vec3(-7., 11., 9.), 13., 8., .22) * 9., box(d, vec3(13., 3., 5.), 2.2, 15., .3) * 11. + box(d, vec3(4., 5., 16.), 5., 1.1, .4) * 5., box(d, vec3(-14., -1., 3.), 3.2, 13., .3) * 5.);
-    else if (uSet == 1) c = vec3(box(d, vec3(0., 15., 1.), 12., 7., .3) * 6., box(d, vec3(2., -13., 7.), 15., 5., .4) * 4.2, box(d, vec3(0., 6., -14.), 18., 5., .35) * 5.5 + box(d, vec3(9., -6., -9.), 3., 9., .35) * 4. + (box(d, vec3(12., 1., -7.), 5., 13., .4) + box(d, vec3(-12., 2., -7.), 5., 13., .4)) * 7. + box(d, vec3(0., -7., -11.), 26., 8., .5) * 3.6); // the last three draw the sides of the case
+    if (uSet == 0) c = vec3(box(d, vec3(-7., 11., 9.), 13., 8., .10) * 9., box(d, vec3(13., 3., 5.), 2.2, 15., .14) * 11. + box(d, vec3(4., 5., 16.), 5., 1.1, .4) * 5., box(d, vec3(-14., -1., 3.), 3.2, 13., .14) * 5.);
+    else if (uSet == 1) c = vec3(box(d, vec3(0., 15., 1.), 12., 7., .14) * 6., box(d, vec3(2., -13., 7.), 15., 5., .4) * 4.2 + box(d, vec3(0., -6.5, 16.), 15., 5., .5) * 2.4, box(d, vec3(0., 6., -14.), 18., 5., .35) * 5.5 + box(d, vec3(9., -6., -9.), 3., 9., .35) * 4. + (box(d, vec3(12., 1., -7.), 5., 13., .4) + box(d, vec3(-12., 2., -7.), 5., 13., .4)) * 7. + box(d, vec3(0., -7., -11.), 26., 8., .5) * 3.6); // the last three draw the sides of the case
     else { float cloud = vn(d * vec3(2.2, 4.5, 2.2)) * .6 + vn(d * vec3(5., 11., 5.)) * .4, up = smoothstep(-.02, .02, d.y);
       c = vec3(up * mix(.55, 1.35, cloud) * smoothstep(-.1, .9, d.y) + .06, up * exp(-max(d.y, 0.) * 7.) * mix(.6, 1.2, cloud) + (1. - up) * .10 * exp(d.y * 5.), exp(-acos(clamp(dot(d, normalize(vec3(-.42, .10, -.9))), -1., 1.)) * 3.2) * (.12 + .88 * up)); }
     gl_FragColor = vec4(c, 1.); }`;
@@ -391,9 +391,11 @@ export function createWorld({ renderer, scene, camera, mobile }) {
     if (turned) { applyHour(jump); if (!drift) { settled = 0; fresh = jump; } } else if (owed) { blend(half6, half6 + 3); half6 = 3 - half6; owed = false; }
     if (presence > 0.001) {
       // The clouds travel with the clock hands. 56 km is one period of the noise, so midnight does not jump.
-      U.uWind.value.set(time * 0.006 + (hour / 24) * 112, time * 0.002); U.uSeed.value = (U.uSeed.value + 0.61803) % 1;
+      U.uWind.value.set(time * 0.006 + (hour / 24) * 112, time * 0.002);
       // A moving hour marches the whole small picture. A resting hour settles for four frames, then marches a quarter of it, and 36 frames make the full sky.
       const rest = settled > 3, n = Math.max(0, settled - 4), i = ORDER[Math.floor(n / 4) % 9], h = march.height / 4, y = (n % 4) * h; U.uWeave.value.set(i % 3, Math.floor(i / 3)); U.uSpread.value = rest ? 0 : 1;
+      // Every round starts the march at a new depth, and so does every pixel of a block. Then the rounds average to smooth clouds, not to a weave.
+      U.uSeed.value = rest ? (Math.floor(n / 36) * 0.61803 + i / 9) % 1 : (settled * 0.61803) % 1;
       march.scissorTest = sky.scissorTest = rest; march.scissor.set(0, y, march.width, h); sky.scissor.set(0, y * W, sky.width, h * W);
       pass.weave.blendAlpha = rest ? Math.max(1 / (3 + Math.floor(n / 36)), 0.12) : fresh ? 1 : 0.6; fresh = false; settled++; draw(pass.clouds, march); draw(pass.weave, sky);
     }

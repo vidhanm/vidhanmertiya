@@ -47,7 +47,7 @@ function strokes(g, kind) {
 export async function loadWatch(stage, { mobile }) {
   await Promise.all(['500 40px Jost', '600 40px Jost', 'italic 500 40px "Bodoni Moda"'].map((f) => document.fonts.load(f)));
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync('/watch/assets/watch.glb');
+  const gltf = await loader.loadAsync(MODEL_URL);
   const disc = barrierDisc(await new THREE.TextureLoader().loadAsync('/watch/assets/figure.png'));
   const dialTex = dialPrint(mobile ? 1536 : 3072), bezelTex = bezelPrint(mobile ? 2048 : 4096);
   const mats = { ...buildMaterials({ dialTex, bezelTex, backTex: backPrint(2048), wallTex: wallPrint() }), dialPrint: dialTex, bezelPrint: bezelTex };
@@ -82,7 +82,7 @@ export async function loadWatch(stage, { mobile }) {
   for (const m of meshes) if (m.parent.isGroup) { m.parent.position.set(0, 0, 0); m.parent.quaternion.identity(); m.parent.scale.setScalar(1); }
   const sheets = meshes.filter((m) => /dial$/.test(m.userData.src));
   const part = (n) => root.getObjectByName(n);
-  const P = Object.fromEntries(['case', 'bezel', 'crystal', 'crown', 'valve', 'dial', 'hands', 'hand_hour', 'hand_minute', 'hand_second', 'hand_project', 'hand_year', 'day', 'day_dial', 'movement', 'mainplate', 'caseback', 'back_disc', 'bracelet_top', 'bracelet_bottom'].map((n) => [n, part(n)]));
+  const P = Object.fromEntries(['case', 'bezel', 'crystal', 'crown', 'valve', 'pusher_start', 'pusher_reset', 'dial', 'hands', 'hand_hour', 'hand_minute', 'hand_second', 'hand_project', 'hand_year', 'day', 'day_dial', 'movement', 'mainplate', 'caseback', 'back_disc', 'bracelet_top', 'bracelet_bottom'].map((n) => [n, part(n)]));
   const rest = {}; for (const [k, o] of Object.entries(P)) rest[k] = o.position.clone();
 
   const movement = createMovement({ root, mats: inside, mobile }), { gears } = movement;
@@ -94,6 +94,8 @@ export async function loadWatch(stage, { mobile }) {
   };
   addHit(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 12), P.crown, 'crown', [2.25, 0, 0], [0, 0, Math.PI / 2]);
   addHit(new THREE.CylinderGeometry(0.32, 0.32, 0.6, 12), P.valve, 'valve', [2.3, 0, 0], [0, 0, Math.PI / 2]);
+  const BUTTONS = [['pusher_start', 1], ['pusher_reset', -1]], pressed = { pusher_start: 0, pusher_reset: 0 }; // 1 is fully in
+  for (const [k, side] of BUTTONS) addHit(new THREE.SphereGeometry(0.27, 12, 8), P[k], k, [2.27 * 0.875, side * 2.27 * 0.485, 0]);
   addHit(new THREE.RingGeometry(1.56, 2.12, 48), P.bezel, 'bezel', [0, 0, 0.5]);
   addHit(new THREE.CircleGeometry(1.5, 48), P.dial, 'dial', [0, 0, 0.02]);
 
@@ -109,7 +111,7 @@ export async function loadWatch(stage, { mobile }) {
   }
   const pipWorld = new THREE.Vector3(); let crystalOn = true;
   return {
-    root, P, rest, gears, hits, mats, crystal, shared, disc,
+    root, P, rest, gears, hits, pressed, mats, crystal, shared, disc,
     generation(g) { for (const m of meshes) { const { src, real } = m.userData; if (src === 'crystal') m.visible = crystalOn = g > 2; else m.material = g > 3 || src === 'back_disc' ? real : cheapMaterial(src, g); } },
     // e: 0 closed, 1 open. u: 1 clears the view of one wheel, and hangs the bezel above it at (bx, by).
     explode(e, u = 0, bx = 0, by = 0) {
@@ -120,11 +122,11 @@ export async function loadWatch(stage, { mobile }) {
       P.movement.visible = e > 0.002; // nothing of it shows through the closed dial
       if (!mobile && stage.key) fitShadow(stage.key, 2.45 + e * (3.4 * (1 - u) + 0.35 * u));
       for (const k of ['crystal', 'bezel', 'hands', 'dial']) at(k);
-      at('caseback', travel('caseback', e) * (1 - u) - 1.9 * e * u); for (const k of ['case', 'crown', 'valve', 'bracelet_top', 'bracelet_bottom']) at(k, low);
+      at('caseback', travel('caseback', e) * (1 - u) - 1.9 * e * u); for (const k of ['case', 'crown', 'valve', 'pusher_start', 'pusher_reset', 'bracelet_top', 'bracelet_bottom']) at(k, low);
       movement.explode(e, u);
       for (const k of ['crystal', 'hands', 'dial']) { P[k].position.y = rest[k].y + u * 9; P[k].visible = u < 0.93 && (k !== 'crystal' || crystalOn); }
       P.bezel.position.set(bx * u, by * u, P.bezel.position.z * (1 - u) + 0.75 * u);
-      P.crown.position.x = rest.crown.x + e * 0.5; P.valve.position.x = rest.valve.x - e * 0.43; P.valve.position.y = rest.valve.y + e * 0.25;
+      P.crown.position.x = rest.crown.x + e * 0.5; for (const [k, side] of BUTTONS) { const p = pressed[k] * 0.05; P[k].position.x = rest[k].x + e * 0.3 - 0.875 * p; P[k].position.y = rest[k].y - side * 0.485 * p; } P.valve.position.x = rest.valve.x - e * 0.43; P.valve.position.y = rest.valve.y + e * 0.25;
       P.bracelet_top.position.y = rest.bracelet_top.y + e * 0.5; P.bracelet_bottom.position.y = rest.bracelet_bottom.y - e * 0.5;
     },
     turnGears: movement.turn,

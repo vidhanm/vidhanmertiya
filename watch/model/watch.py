@@ -134,13 +134,13 @@ def plate2d(name, loops, h, mat, parent=None, loc=(0, 0, 0), bevel=.008, res=2):
     return finish(me, name, [mat], parent, loc)
 
 
-def rbox(name, size, mat, parent=None, loc=(0, 0, 0), r=.03, seg=3):
+def rbox(name, size, mat, parent=None, loc=(0, 0, 0), r=.03, seg=3, edge=None):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
     for v in bm.verts:
         v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=seg, profile=.5, affect="EDGES")
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=seg, profile=.5, affect="EDGES", material=1 if edge else -1)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    return finish(me, name, [mat], parent, loc, angle=50)
+    return finish(me, name, [mat, edge] if edge else [mat], parent, loc, angle=30 if edge else 50)
 
 
 def circle(r, n=48, cx=0, cy=0, a0=0):
@@ -319,6 +319,14 @@ def knurled(name, r, length, teeth, ang, base, tip_mat):
 knurled("crown", .285, .26, 30, 0, 2.10, "steel_polished")
 knurled("valve", .165, .17, 20, math.radians(150), 2.17, "red")
 
+# The two buttons of the chronograph, above and below the crown.
+def pusher(ang):
+    o = revolve("p", [(.082, 1.86, "steel_brushed"), (.082, 2.13, "steel_polished"), (.118, 2.13, "steel_polished"), (.128, 2.145, "steel_brushed"), (.128, 2.250, "steel_polished"), (.108, 2.272, "steel_brushed"), (.0001, 2.276, "steel_brushed")], n=64, r=.005)
+    collar = revolve("c", [(.108, 1.90, "steel_polished"), (.108, 2.085, "steel_polished"), (.080, 2.092, "steel_polished")], n=64, r=.005)
+    for m in (o, collar): m.data.transform(Matrix.Rotation(ang, 4, "Z") @ Matrix.Translation((0, 0, -.03)) @ Matrix.Rotation(pi / 2, 4, "Y"))
+    return [o, collar]
+join("pusher_start", pusher(math.radians(29)), ROOT); join("pusher_reset", pusher(math.radians(-29)), ROOT)
+
 # ---------- dial: three holes with sunk registers, applied markers ----------
 dial = group("dial", (0, 0, .10), ROOT)
 REG, RIM = .745, .432  # distance of a small dial from the centre, outer radius of its polished rim
@@ -346,10 +354,10 @@ for h in range(12):
     for d in (.001, .010, .026, .055):
         foot += [(R * cos(a) + x * cos(turn) - y * sin(turn), R * sin(a) + x * sin(turn) + y * cos(turn)) for x, y in offset(edge, d)]
 # The emblem is an applied piece too: a red V that sits in a polished M. The numbers are those of the logo in the page.
-em = lambda pts: [((x - 22) * .0043, (17.5 - y) * .0043) for x, y in pts]
+em = lambda pts: [((x - 22) * .0050, (17.5 - y) * .0050) for x, y in pts]
 M_ = em([(1.8, 36), (1.8, -1.05), (22, 28.1), (42.2, -1.05), (42.2, 36), (37.8, 36), (37.8, 13), (22, 35.9), (6.2, 13), (6.2, 36)])
 V_ = em([(13.8, 2.7), (10.2, 5.3), (22, 21.8), (33.8, 5.3), (30.2, 2.7), (22, 14.2)])
-parts += [plate2d("m", [M_], .020, "white_gold", bevel=.003, res=3, loc=(0, .970, .010)), plate2d("v", [V_], .020, "red", bevel=.003, res=3, loc=(0, .970, .010))]
+parts += [plate2d("m", [M_], .024, "steel_brushed", bevel=.0035, res=1, loc=(0, .948, .012)), plate2d("v", [V_], .024, "red", bevel=.003, res=3, loc=(0, .948, .012))]
 join("markers", parts, dial)
 
 centres = [(REG, 0), (-REG, 0), (0, -REG)]
@@ -475,19 +483,29 @@ def end_link(sign, x0, x1, mat, lift):
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     return finish(me, "end", [mat], angle=24)
 
+PITCH, ROWS = .262, 13
 def bracelet(sign, name):
+    """The polished links sit half a step below the brushed ones, like bricks. Every brushed link has a polished edge."""
+    rng = random.Random(7)
     obs = [end_link(sign, (c - w / 2) * WIDE + .003, (c + w / 2) * WIDE - .003, mat, lift) for c, w, mat, lift in COLUMNS]
     y, z, a, th = END + .004, -.362, math.radians(27), .15
-    for k in range(9):
-        w = WIDE - .012 - .045 * k; L = .36
-        a += math.radians(3 + 1.1 * k)
-        yc, zc = y + cos(a) * L / 2, z - sin(a) * L / 2
+    row = []  # middle and angle of each step of the strap
+    for k in range(ROWS):
+        a += math.radians(2.2 + .58 * k)
+        row.append((y + cos(a) * PITCH / 2, z - sin(a) * PITCH / 2, a)); y += cos(a) * PITCH; z -= sin(a) * PITCH
+    def link(at, x, w, length, h, mat):
+        yc, zc, b = at
+        o = rbox("lk", (w, length - .010, h), mat, r=.013, seg=1, edge="steel_polished") if mat == "steel_brushed" else rbox("lk", (w, length - .010, h), mat, r=.016, seg=3)
+        # No two links of a real strap hang at quite the same angle, so each one takes the light a little differently.
+        o.location = (x, sign * yc, zc); o.rotation_euler = (-sign * b + math.radians(rng.uniform(-.7, .7)), math.radians(rng.uniform(-.5, .5)), 0); obs.append(o)
+    for k, at in enumerate(row):
+        w = WIDE - .012 - .032 * k; yc, zc, b = at
         for c, cw, mat, lift in COLUMNS:
-            o = rbox("lk", (cw * w - .007, L - .010, th + 2 * lift), mat, r=.012, seg=2)
-            o.location = (c * w, sign * yc, zc); o.rotation_euler = (-sign * a, 0, 0); obs.append(o)
-        o = rbox("core", (w * .97, L + .03, .06), "gasket", r=.01, seg=1)  # keeps the gaps dark
-        o.location = (0, sign * yc, zc); o.rotation_euler = (-sign * a, 0, 0); obs.append(o)
-        y += cos(a) * L; z -= sin(a) * L
+            if mat == "steel_brushed": link(at, c * w, cw * w - .007, PITCH, th, mat); continue
+            if k == 0: link((yc - cos(b) * PITCH / 4, zc + sin(b) * PITCH / 4, b), c * w, cw * w - .007, PITCH / 2, th + 2 * lift, mat)
+            if k + 1 < ROWS: n = row[k + 1]; link(tuple((p + q) / 2 for p, q in zip(at, n)), c * w, cw * w - .007, PITCH, th + 2 * lift, mat)
+        o = rbox("core", (w * .97, PITCH + .03, .06), "gasket", r=.01, seg=1)  # keeps the gaps dark
+        o.location = (0, sign * yc, zc); o.rotation_euler = (-sign * b, 0, 0); obs.append(o)
     join(name, obs, ROOT)
 
 bracelet(1, "bracelet_top"); bracelet(-1, "bracelet_bottom")

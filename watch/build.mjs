@@ -1,6 +1,7 @@
 // node watch/build.mjs   -> writes index.html and js/watch.js from watch/src
+import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PERSON, PROJECTS, BEST, TRAINING, RECORD, LETTERBOXD } from './src/data.js';
 import year from './src/github.json' with { type: 'json' };
@@ -125,5 +126,7 @@ ${PROJECTS.map(project).join('')}
 </body>
 </html>
 `;
-writeFileSync(root + 'index.html', html);
-await build({ entryPoints: [root + 'watch/src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', outfile: root + 'js/watch.js', logLevel: 'warning' });
+// Each address carries a hash of the file. A browser can then never pair a new script with an old model or an old style sheet.
+const stamped = (path) => `/${path}?v=${createHash('sha256').update(readFileSync(root + path)).digest('hex').slice(0, 10)}`;
+await build({ entryPoints: [root + 'watch/src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2022', outfile: root + 'js/watch.js', logLevel: 'warning', define: { MODEL_URL: JSON.stringify(stamped('watch/assets/watch.glb')) } });
+writeFileSync(root + 'index.html', html.replace('/css/watch.css', stamped('css/watch.css')).replace('/js/watch.js', stamped('js/watch.js')).replace('/watch/assets/watch.glb', stamped('watch/assets/watch.glb')));

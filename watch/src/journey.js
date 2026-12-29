@@ -16,6 +16,9 @@ export const nearest = (x, to, lap) => x + lap * Math.round((to - x) / lap);
 
 // The hands take the short way between two stops, so the hour hand never makes more than one turn.
 export function hourAt(pos) { const k = Math.floor(pos), a = STOPS[mod(k, COUNT)].hour, b = STOPS[mod(k + 1, COUNT)].hour; return a + (nearest(b, a, 24) - a) * (pos - k); }
+// All the hours between the first stop and `pos`. It never wraps, so a difference of two gives the way that the hands still have to go.
+const STEPS = STOPS.map((s, k) => { const b = STOPS[(k + 1) % COUNT].hour; return nearest(b, s.hour, 24) - s.hour; }), LAP = STEPS.reduce((a, b) => a + b, 0);
+export function span(pos) { const k = Math.floor(pos), i = mod(k, COUNT); return Math.floor(k / COUNT) * LAP + STEPS.slice(0, i).reduce((a, b) => a + b, 0) + STEPS[i] * (pos - k); }
 
 // The sky keeps the moon up until the hero's time. Then the whole dawn happens on the way to 06:00, and it hurries through the dark between moonset and first light.
 const DAWN = [[0, 0], [STOPS[0].hour, 1.5], [5.3, 3.5], [5.42, 5.3], [6, 6]];
