@@ -148,7 +148,12 @@ async function boot() {
     enter(0);
   }
   function setGen(g) { S.gen = g; watch.generation(g); hemi.intensity = g < 3 ? 1.6 : 0; }
-  function enter(i) { S.phase = 'watch'; body.dataset.phase = 'watch'; S.crownTo = 0; setGen(4); sweep.t = calm ? 9 : 0; J.pos = J.to = i; J.idle = 9; S.stop = 0; measure(); arriveAt(i); if (i) rested(); }
+  // How to move, for a first visit. It stays until the visitor does something, and then it never comes back.
+  let told = coarse || localStorage.getItem('watch-told') === '1';
+  function tell() { if (!told) setTimeout(() => { if (!told) $('#keys').classList.add('on'); }, 900); }
+  function understood(e) { if (told || S.phase !== 'watch' || (e.type === 'keydown' && !e.code.startsWith('Arrow'))) return; told = true; localStorage.setItem('watch-told', '1'); $('#keys').classList.remove('on'); }
+  for (const n of ['wheel', 'pointerdown', 'keydown']) addEventListener(n, understood, { passive: true });
+  function enter(i) { tell(); S.phase = 'watch'; body.dataset.phase = 'watch'; S.crownTo = 0; setGen(4); sweep.t = calm ? 9 : 0; J.pos = J.to = i; J.idle = 9; S.stop = 0; measure(); arriveAt(i); if (i) rested(); }
   async function skip() { if (S.phase === 'watch' || S.phase === 'upgrade') return; audio.unlock(); $('#skip').disabled = true; await ready; if (S.phase === 'watch' || S.phase === 'upgrade') return; startSound(); enter(0); }
   $('#skip').addEventListener('click', skip); $('#act').addEventListener('click', () => (S.phase === 'level' ? pause() : pull()));
 

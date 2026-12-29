@@ -22,9 +22,9 @@
 <link rel="icon" href="/watch/assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/watch/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/watch/assets/watch.glb?v=2a62f96e45" as="fetch" crossorigin>
-<link rel="stylesheet" href="/css/watch.css?v=1cbf16e750">
+<link rel="stylesheet" href="/css/watch.css?v=7f552d936d">
 <script>document.documentElement.classList.add('js')</script>
-<script type="module" src="/js/watch.js?v=54a45a48a4"></script>
+<script type="module" src="/js/watch.js?v=0d2ee77482"></script>
 </head>
 <body data-phase="boot">
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -32,6 +32,7 @@
 <div id="load" aria-hidden="true"><i></i></div>
 <header>
   <a class="mark" href="#top" aria-label="Vidhan Mertiya, back to the watch"><svg viewBox="0 0 44 38" width="38" height="33" fill="none" stroke-width="4.4" stroke-miterlimit="8"><path d="M4 36V6l18 26L40 6v30" stroke="currentColor"/><path d="M12 4l10 14L32 4" stroke="#ff4a33"/></svg></a>
+  <p id="keys">Use <kbd><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="left arrow key"><path d="M13 8H3M7 4L3 8l4 4"/></svg></kbd><kbd><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="right arrow key"><path d="M3 8h10M9 4l4 4-4 4"/></svg></kbd> or <svg class="mouse" viewBox="0 0 16 24" width="16" height="24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="21.6" rx="6.8"/><path class="wheel-dot" d="M8 6.2v3.4" stroke-width="2.2" stroke-linecap="round"/></svg> scroll for the best experience</p>
   <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="waves"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></g><path class="off" d="M15.8 9.6l4.8 4.8M20.6 9.6l-4.8 4.8"/></svg></button>
 </header>
 <button id="skip" type="button">Skip the intro</button>
