@@ -282,18 +282,19 @@ body = revolve("body", [
 join("case", [body, flank(1), flank(-1)], ROOT)
 
 # ---------- bezel: scalloped grip, ceramic insert, pip ----------
-PIP = (1.775 * cos(pi / 3), 1.775 * sin(pi / 3), .478)  # 1 o'clock
+PIP = (1.752 * cos(pi / 3), 1.752 * sin(pi / 3), .478)  # 1 o'clock
 def scallop(rad, z, t):
-    w = max(0, min(1, (rad - 1.86) / .10))
-    c = max(0, cos(12 * t + pi)) ** 2.2
-    return rad - .075 * c * w
+    """Twenty-four shallow scoops with a flat land between them."""
+    w = max(0, min(1, (rad - 1.905) / .05))
+    c = max(0, (cos(24 * t + pi) - .10) / .90)
+    return rad - .036 * math.sqrt(c) * c * w
 
 bezel = group("bezel", (0, 0, 0), ROOT)
 revolve("bezel_ring", [
-    (1.56, .30, "steel_polished"), (2.03, .30, "steel_polished"), (2.05, .33, "steel_polished"), (2.05, .42, "steel_polished"),
-    (1.965, .475, "steel_polished"), (1.945, .475, "steel_polished"), (1.945, .462, "steel_polished"), (1.60, .492, "steel_polished"),
-    (1.56, .492, "steel_polished"), (1.56, .30, "steel_polished")], bezel, n=360, r=.014, warp=scallop)
-revolve("bezel_insert", [(1.940, .464, "bezel_insert"), (1.940, .470, "bezel_insert"), (1.605, .499, "bezel_insert"), (1.605, .490, "bezel_insert")], bezel, r=.003)
+    (1.56, .30, "steel_polished"), (1.99, .30, "steel_polished"), (2.005, .325, "steel_polished"), (2.005, .425, "steel_polished"),
+    (1.935, .476, "steel_polished"), (1.897, .476, "steel_polished"), (1.897, .462, "steel_polished"), (1.60, .492, "steel_polished"),
+    (1.56, .492, "steel_polished"), (1.56, .30, "steel_polished")], bezel, n=768, r=.009, warp=scallop)
+revolve("bezel_insert", [(1.892, .464, "bezel_insert"), (1.892, .472, "bezel_insert"), (1.605, .499, "bezel_insert"), (1.605, .490, "bezel_insert")], bezel, r=.003)
 pip = revolve("pip_ring", [(.045, .0, "steel_polished"), (.072, .0, "steel_polished"), (.072, .022, "steel_polished"), (.045, .022, "steel_polished"), (.045, 0, "steel_polished")], bezel, n=40, r=.006, loc=PIP)
 revolve("pip", [(.047, 0, "lume"), (.044, .018, "lume"), (.025, .028, "lume"), (.0001, .030, "lume")], bezel, n=32, r=.004, loc=PIP)
 
@@ -328,16 +329,16 @@ def rect(w, h, r=.018):
         out += [(cx + r * cos(a + i * pi / 10), cy + r * sin(a + i * pi / 10)) for i in range(6)]
     return out
 
-def marker(outer, inner, h=.068):
-    """A tall applied block: a thin polished rim, and glow paint up to its edge."""
-    return [plate2d("m", [outer, inner], h, "white_gold", bevel=.0045, res=3, loc=(0, 0, h / 2)), dome("l", inner, 0, h * .80, h * 1.0)]
+def marker(outer, inner, h=.036):
+    """A low applied block: a thin polished rim, and glow paint up to its edge."""
+    return [plate2d("m", [outer, inner], h, "white_gold", bevel=.0045, res=3, loc=(0, 0, h / 2)), dome("l", inner, 0, h * .82, h * 1.12)]
 
 parts, foot = [], []
 for h in range(12):
     a, R = pi / 2 - h * tau / 12, 1.245
     if h == 0: loops = [(.150, .13), (-.150, .13), (0, -.17)], [(.124, .115), (-.124, .115), (0, -.134)]
     elif h % 3 == 0: loops, R = (rect(.092, .135, .012), rect(.068, .111, .006)), 1.315
-    else: loops = circle(.092), circle(.0795)
+    else: loops = circle(.088), circle(.0745)
     turn = a - pi / 2 if h % 3 == 0 else 0
     for o in marker(*loops):
         o.location.x, o.location.y, o.rotation_euler.z = R * cos(a), R * sin(a), turn; parts.append(o)
@@ -412,9 +413,9 @@ revolve("day_pin", [(.021, 0, "white_gold"), (.021, .006, "white_gold"), (.0001,
 
 # ---------- hands ----------
 hands = group("hands", (0, 0, .10), ROOT)
-def hand(name, z, solids, lumes, hub, mat="white_gold", th=.022):
+def hand(name, z, solids, lumes, hub, mat="white_gold", th=.028):
     g = group(name, (0, 0, z), hands)
-    obs = [plate2d("h", loops, th, mat, bevel=.006) for loops in solids]
+    obs = [plate2d("h", loops, th, mat, bevel=th * .42, res=0) for loops in solids]  # one flat chamfer on every edge
     obs += [dome("l", l, -th * .3, th * .16, th * .44) for l in lumes]
     obs += [plate2d("hub", [circle(hub, 40), circle(.03, 24)], th * 1.15, mat, bevel=.006)]
     join(name + "_mesh", obs, g)
@@ -427,9 +428,8 @@ hand("hand_hour", .062, [[sword(.060, .100, -.02, .66, .84), [(-.034, .14), (-.0
      [[(-.063, .548), (-.066, .645), (0, .776), (.066, .645), (.063, .548)]], .115)
 hand("hand_minute", .094, [[sword(.052, .078, -.02, 1.10, 1.30), [(-.028, .16), (-.047, .84), (.047, .84), (.028, .16)], [(-.048, .89), (-.049, 1.09), (0, 1.235), (.049, 1.09), (.048, .89)]]],
      [[(-.047, .888), (-.049, 1.09), (0, 1.236), (.049, 1.09), (.047, .888)]], .098)
-hand("hand_gmt", .034, [[[(-.013, -.02), (-.013, .91), (.013, .91), (.013, -.02)]], [[(-.070, .91), (0, 1.06), (.070, .91)]]], [], .085, mat="red", th=.014)
 hand("hand_second", .124, [[[(-.017, -.34), (-.008, 1.38), (.008, 1.38), (.017, -.34)]], [circle(.066, 40, 0, .90), circle(.046, 32, 0, .90)], [circle(.052, 32, 0, -.36)]],
-     [circle(.047, 32, 0, .90)], .070, th=.014)
+     [circle(.047, 32, 0, .90)], .070, th=.015)
 revolve("hand_cap", [(.045, 0, "white_gold"), (.045, .022, "white_gold"), (.0001, .034, "white_gold")], hands, n=40, r=.008, loc=(0, 0, .128))
 
 # ---------- movement ----------
@@ -446,27 +446,48 @@ revolve("back_ring", [(1.70, -.30, "steel_brushed"), (1.74, -.42, "steel_brushed
 revolve("back_disc", [(1.17, -.50, "back_disc"), (.0001, -.50, "back_disc")], back, r=0)
 
 # ---------- bracelet ----------
+# Five columns: (centre, width) as a share of the width, material, height above the brushed links.
+COLUMNS = [(-.375, .250, "steel_brushed", 0), (-.207, .086, "steel_polished", .006), (0, .328, "steel_brushed", 0), (.207, .086, "steel_polished", .006), (.375, .250, "steel_brushed", 0)]
+END, WIDE = 2.40, 1.985  # where the end link stops, and its width between the lugs
+
+def end_link(sign, x0, x1, mat, lift):
+    """One column of the end link. It starts under the bezel, on the round case, and it falls away with the line of the lugs."""
+    top = lambda y: .235 - .56 * (y / 2.46) ** 2.7 + lift
+    nx, ny, c = max(3, round((x1 - x0) / .05)), 18, .012
+    xs = [x0, x0 + c] + [x0 + c + (x1 - x0 - 2 * c) * k / nx for k in range(1, nx)] + [x1 - c, x1]
+    drop = [c] + [0] * (len(xs) - 2) + [c]
+    rows = []
+    for k in range(ny + 1):
+        f = k / ny
+        row = []
+        for x, d in zip(xs, drop):
+            y0 = math.sqrt(1.955 ** 2 - x * x); y = y0 + (END - y0) * f
+            row.append((x, y, top(y) - d - (c if k == ny else 0)))
+        rows.append(row)
+    m = len(xs); up = [v for r in rows for v in r]; low = [(x, y, z - .19) for x, y, z in up]; N = len(up); faces = []
+    for a in range(ny):
+        for b in range(m - 1):
+            q = a * m + b; faces.append((q, q + 1, q + m + 1, q + m)); faces.append((N + q, N + q + m, N + q + m + 1, N + q + 1))
+        for b in (0, m - 1): q = a * m + b; faces.append((q, q + m, N + q + m, N + q))
+    for a in (0, ny):
+        for b in range(m - 1): q = a * m + b; faces.append((q, N + q, N + q + 1, q + 1))
+    me = bpy.data.meshes.new("end"); me.from_pydata([(x, sign * y, z) for x, y, z in up + low], [], faces)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    return finish(me, "end", [mat], angle=24)
+
 def bracelet(sign, name):
-    obs = []
-    y, z, a = 2.40, -.42, math.radians(16)
+    obs = [end_link(sign, (c - w / 2) * WIDE + .003, (c + w / 2) * WIDE - .003, mat, lift) for c, w, mat, lift in COLUMNS]
+    y, z, a, th = END + .004, -.362, math.radians(27), .15
     for k in range(9):
-        w = 2.0 - .045 * k; L = .40
-        a += math.radians(3.5 + 1.2 * k)
+        w = WIDE - .012 - .045 * k; L = .36
+        a += math.radians(3 + 1.1 * k)
         yc, zc = y + cos(a) * L / 2, z - sin(a) * L / 2
-        cols = [(-w * .375, w * .245, "steel_brushed", .17), (-w * .207, w * .085, "steel_polished", .185), (0, w * .32, "steel_brushed", .17),
-                (w * .207, w * .085, "steel_polished", .185), (w * .375, w * .245, "steel_brushed", .17)]
-        for x, cw, mat, th in cols:
-            off = L * .5 if mat == "steel_polished" else 0
-            o = rbox("lk", (cw - .012, L - .016, th), mat, r=.045, seg=3)
-            o.location = (x, sign * (yc + cos(a) * off * .0), zc)
-            o.rotation_euler = (-sign * a, 0, 0); obs.append(o)
+        for c, cw, mat, lift in COLUMNS:
+            o = rbox("lk", (cw * w - .007, L - .010, th + 2 * lift), mat, r=.012, seg=2)
+            o.location = (c * w, sign * yc, zc); o.rotation_euler = (-sign * a, 0, 0); obs.append(o)
+        o = rbox("core", (w * .97, L + .03, .06), "gasket", r=.01, seg=1)  # keeps the gaps dark
+        o.location = (0, sign * yc, zc); o.rotation_euler = (-sign * a, 0, 0); obs.append(o)
         y += cos(a) * L; z -= sin(a) * L
-    arc = [(-.985 + 1.97 * i / 32, 0) for i in range(33)]
-    arc = [(x, math.sqrt(1.955 ** 2 - x * x)) for x, _ in arc]
-    loop = arc + [(.985, 2.41), (-.985, 2.41)]
-    if sign < 0: loop = [(x, -yy) for x, yy in reversed(loop)]
-    e = plate2d("end", [loop], .30, "steel_brushed", bevel=.03, res=3, loc=(0, 0, -.13))
-    obs.append(e)
     join(name, obs, ROOT)
 
 bracelet(1, "bracelet_top"); bracelet(-1, "bracelet_bottom")

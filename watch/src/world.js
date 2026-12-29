@@ -244,7 +244,7 @@ const BOX = /* glsl */`varying vec3 vD; uniform int uSet;
   float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y), mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
   void main(){ vec3 d = normalize(vD), c;
     if (uSet == 0) c = vec3(box(d, vec3(-7., 11., 9.), 13., 8., .22) * 9., box(d, vec3(13., 3., 5.), 2.2, 15., .3) * 11. + box(d, vec3(4., 5., 16.), 5., 1.1, .4) * 5., box(d, vec3(-14., -1., 3.), 3.2, 13., .3) * 5.);
-    else if (uSet == 1) c = vec3(box(d, vec3(0., 15., 1.), 12., 7., .3) * 6., box(d, vec3(2., -13., 7.), 15., 3., .4) * 2.4, box(d, vec3(0., 6., -14.), 18., 5., .35) * 5.5 + box(d, vec3(9., -6., -9.), 3., 9., .35) * 4.);
+    else if (uSet == 1) c = vec3(box(d, vec3(0., 15., 1.), 12., 7., .3) * 6., box(d, vec3(2., -13., 7.), 15., 5., .4) * 4.2, box(d, vec3(0., 6., -14.), 18., 5., .35) * 5.5 + box(d, vec3(9., -6., -9.), 3., 9., .35) * 4. + (box(d, vec3(12., 1., -7.), 5., 13., .4) + box(d, vec3(-12., 2., -7.), 5., 13., .4)) * 7. + box(d, vec3(0., -7., -11.), 26., 8., .5) * 3.6); // the last three draw the sides of the case
     else { float cloud = vn(d * vec3(2.2, 4.5, 2.2)) * .6 + vn(d * vec3(5., 11., 5.)) * .4, up = smoothstep(-.02, .02, d.y);
       c = vec3(up * mix(.55, 1.35, cloud) * smoothstep(-.1, .9, d.y) + .06, up * exp(-max(d.y, 0.) * 7.) * mix(.6, 1.2, cloud) + (1. - up) * .10 * exp(d.y * 5.), exp(-acos(clamp(dot(d, normalize(vec3(-.42, .10, -.9))), -1., 1.)) * 3.2) * (.12 + .88 * up)); }
     gl_FragColor = vec4(c, 1.); }`;

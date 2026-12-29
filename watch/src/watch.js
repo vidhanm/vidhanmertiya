@@ -9,7 +9,7 @@ import { movementMaterials } from './movement-materials.js';
 
 const TAU = Math.PI * 2;
 const LINEAR = /^(case|bracelet)/;
-const FRONT = [/hand_(hour|minute|second|gmt|cap)/, /bezel|pip/, /markers|hand_/, /dial|rehaut|day/];
+const FRONT = [/hand_(hour|minute|second|cap)/, /bezel|pip/, /markers|hand_/, /dial|rehaut|day/];
 const MAPPED = { dial: 1.5, subdial: 1.5, sky: 0.34, bezel_insert: 1.95 }; // half the width of the drawing for the cheap generations
 
 // Undoes the quantisation and returns plain float geometry in the space of the parent group.
@@ -82,7 +82,7 @@ export async function loadWatch(stage, { mobile }) {
   for (const m of meshes) if (m.parent.isGroup) { m.parent.position.set(0, 0, 0); m.parent.quaternion.identity(); m.parent.scale.setScalar(1); }
   const sheets = meshes.filter((m) => /dial$/.test(m.userData.src));
   const part = (n) => root.getObjectByName(n);
-  const P = Object.fromEntries(['case', 'bezel', 'crystal', 'crown', 'valve', 'dial', 'hands', 'hand_hour', 'hand_minute', 'hand_second', 'hand_gmt', 'hand_project', 'hand_year', 'day', 'day_dial', 'movement', 'mainplate', 'caseback', 'back_disc', 'bracelet_top', 'bracelet_bottom'].map((n) => [n, part(n)]));
+  const P = Object.fromEntries(['case', 'bezel', 'crystal', 'crown', 'valve', 'dial', 'hands', 'hand_hour', 'hand_minute', 'hand_second', 'hand_project', 'hand_year', 'day', 'day_dial', 'movement', 'mainplate', 'caseback', 'back_disc', 'bracelet_top', 'bracelet_bottom'].map((n) => [n, part(n)]));
   const rest = {}; for (const [k, o] of Object.entries(P)) rest[k] = o.position.clone();
 
   const movement = createMovement({ root, mats: inside, mobile }), { gears } = movement;
@@ -128,16 +128,16 @@ export async function loadWatch(stage, { mobile }) {
       P.bracelet_top.position.y = rest.bracelet_top.y + e * 0.5; P.bracelet_bottom.position.y = rest.bracelet_bottom.y - e * 0.5;
     },
     turnGears: movement.turn,
-    setTime(hours, seconds, ist) {
+    setTime(hours, seconds) {
       P.hand_hour.rotation.z = -(hours / 12) * TAU; P.hand_minute.rotation.z = -hours * TAU;
-      P.hand_second.rotation.z = -(seconds / 60) * TAU; P.hand_gmt.rotation.z = -(ist / 24) * TAU;
-      shared.uHands.value.set(P.hand_hour.rotation.z % TAU, P.hand_minute.rotation.z % TAU, P.hand_second.rotation.z % TAU, P.hand_gmt.rotation.z % TAU);
+      P.hand_second.rotation.z = -(seconds / 60) * TAU;
+      shared.uHands.value.set(P.hand_hour.rotation.z % TAU, P.hand_minute.rotation.z % TAU, P.hand_second.rotation.z % TAU, 0);
     },
     // project: 0 parks the hand at the top, which is also 10. year: 2021 is at the top. hour: 0..24, the sun stands at the top at 12.
     setCounters({ project, year, hour }) {
       P.hand_project.rotation.z = -(project / 10) * TAU; P.hand_year.rotation.z = -((year - 2021) / 6) * TAU; P.day.rotation.z = (0.5 - hour / 24) * TAU;
       shared.uCount.value.set(P.hand_project.rotation.z % TAU, P.hand_year.rotation.z % TAU); shared.uDay.value = P.day.rotation.z % TAU;
     },
-    pip() { const a = Math.PI / 3; return pipWorld.set(1.775 * Math.cos(a), 1.775 * Math.sin(a), 0.51).applyMatrix4(P.bezel.matrixWorld); },
+    pip() { const a = Math.PI / 3; return pipWorld.set(1.752 * Math.cos(a), 1.752 * Math.sin(a), 0.51).applyMatrix4(P.bezel.matrixWorld); },
   };
 }

@@ -114,7 +114,7 @@ export const std = (o) => new THREE.MeshPhysicalMaterial(o);
 const brushed = (axis) => ({
   rough: `
     ${axis === 'circular'
-      ? 'vec2 bq = vec2(length(vObj.xy) * 150., atan(vObj.y, vObj.x) * 5.);'
+      ? 'vec2 bq = vec2(length(vObj.xy) * 150., abs(atan(vObj.y, vObj.x)) * 5.);'
       : 'vec2 bq = vec2((vObj.x + vObj.z * .73) * 130., vObj.y * 2.2);'}
     float bf = 1. - smoothstep(.35, 1.1, fwidth(bq.x));
     float bn = (vnoise(bq) * .6 + vnoise(bq * vec2(2.7, 1.6)) * .4 - .5) * bf * uBrush;
@@ -147,7 +147,7 @@ const HANDS = /* glsl */`
   float handCover(vec2 p, float drop){
     float r = length(p);
     return (1. - .70 * under(p, uHands.x, 0., .72, .075, .050 + drop)) * (1. - .70 * under(p, uHands.y, 0., 1.18, .060, .082 + drop))
-      * (1. - .60 * under(p, uHands.z, -.36, 1.38, .012, .115 + drop)) * (1. - .70 * under(p, uHands.w, 0., 1.05, .020, .026 + drop))
+      * (1. - .60 * under(p, uHands.z, -.36, 1.38, .012, .115 + drop))
       * (1. - .55 * (1. - smoothstep(.09, .17, r))); }`;
 
 const PRINT = /* glsl */`uniform sampler2D uPrint;
@@ -177,7 +177,7 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
   M.steel_circular = patch(std({ color: 0xb9bbc0, metalness: 1, roughness: 0.30, anisotropy: 0.7 }), brushed('circular'), 'circular');
   M.white_gold = patch(std({ color: 0xe8e8ec, metalness: 1, roughness: 0.09 }), worn('.16', '.05'), 'gold');
   // A hand has a satin face, so that it stays bright against the dial, and polished bevels.
-  M.hand = patch(std({ color: 0xeeeef0, metalness: 1, roughness: 0.09 }), {
+  M.hand = patch(std({ color: 0xdcdde2, metalness: 1, roughness: 0.09 }), {
     rough: `vec3 on = toPart(normalize(vNormal)); float face = smoothstep(.93, .985, on.z), hs = vObj.x * 420.;
       float hn = vnoise(vec2(hs, vObj.y * 9.)) * soft(fwidth(hs) * .8); roughnessFactor = mix(.09, .34 + .16 * hn, face);`,
     normal: `normal = normalize(normal + toView(vec3(1., 0., 0.)) * (hn - .5) * .10 * face);`,
@@ -289,7 +289,7 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
     normal: 'normal = normalize(normal + vec3(dFdx(cutIn), dFdy(cutIn), 0.) * .5);',
   }, 'wall');
 
-  M.bezel_insert = patch(std({ color: 0x030a1e, metalness: 0.0, roughness: 0.30, clearcoat: 1, clearcoatRoughness: 0.03 }), {
+  M.bezel_insert = patch(std({ color: 0x030a1e, metalness: 0.0, roughness: 0.30, specularIntensity: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 }), {
     uniforms: { uPrint: { value: bezelTex } },
     pars: 'uniform sampler2D uPrint;',
     color: `
@@ -320,8 +320,8 @@ export function buildMaterials({ dialTex, bezelTex, backTex, wallTex }) {
       #endif
       reflectedLight.indirectDiffuse *= 1. + thin * vec3(.55, .75, .35);`,
   });
-  M.lume = patch(std({ color: 0xdde2d0, metalness: 0, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 }), filling(), 'lume');
-  M.lume_hand = patch(std({ color: 0xdde2d0, metalness: 0, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 }), filling('', '.08, .84, .46'), 'lumehand'); // green, so the minutes stand apart from the hours
+  M.lume = patch(std({ color: 0xc6ccb8, metalness: 0, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 }), filling(), 'lume');
+  M.lume_hand = patch(std({ color: 0xc6ccb8, metalness: 0, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.3 }), filling('', '.08, .84, .46'), 'lumehand'); // green, so the minutes stand apart from the hours
   M.pip = patch(std({ color: 0xb4bda6, metalness: 0, roughness: 0.4, clearcoat: 1 }), filling(' + vec3(9., .25, .08) * uPip', '.08, .84, .46'), 'pip');
   M.red = patch(std({ color: 0xc41208, metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }), {}, 'red');
 

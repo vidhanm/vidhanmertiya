@@ -221,7 +221,7 @@ async function boot() {
   // ---------------------------------------------------------------- frame
   const spring = (o, v, k, to, dt, s, z) => { const w = Math.sqrt(s), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let x = o[k], y = v[k]; for (let i = 0; i < n; i++) { y += (s * (to - x) - 2 * z * w * y) * h; x += y * h; } o[k] = x; v[k] = y; };
   const WARM = new THREE.Color(0xfff1de), jv = { pos: 0, off: 0 }, bv = { a: 0 }, sv = { boom: 0 }, ov = { x: 0, y: 0 }, goal = filled({}), eul = new THREE.Euler(), rot = new THREE.Matrix4(), seen = new THREE.Vector3(), before = new THREE.Vector3(), origin = new THREE.Vector3();
-  const shown = { hour: hourAt(0), counter: 0, year: 2026, counterV: 0, yearV: 0, red: 0 }, cv = { counter: 0, year: 0, red: 0, hour: 0 };
+  const shown = { hour: hourAt(0), counter: 0, year: 2026, counterV: 0, yearV: 0 }, cv = { counter: 0, year: 0, hour: 0 };
   function fit(g, focus) { const a = innerWidth / innerHeight; if (tall()) g.d *= focus.near ? 1.3 : Math.max(1, mix(0.84 / a, Math.max(0.86 / a, 1.72), clamp(g.side, 0, 1))); else if (a < 1.5) g.d *= 1.5 / a; return g; }
   function aimPose() {
     let near = false;
@@ -271,16 +271,16 @@ async function boot() {
     scene.environmentRotation.set(pointer.sy * 0.14 * sway, er, 0); watch.crystal.uniforms.uRot.value.setFromMatrix4(rot.makeRotationFromEuler(eul.set(-scene.environmentRotation.x, -er, 0))); scene.environmentIntensity = lamp; watch.crystal.uniforms.uGain.value = lamp;
     const L = world.light; stage.key.position.copy(L.dir).multiplyScalar(10); stage.key.color.copy(L.color); stage.key.intensity = L.intensity * lamp; if (barrel.shown) { const k = barrel.u.on.value; stage.key.color.lerp(WARM, k); stage.key.intensity = mix(stage.key.intensity, 3.6, k); } stage.rim.position.copy(L.rimDir).multiplyScalar(10); stage.rim.color.copy(L.rimColor); stage.rim.intensity = L.rimIntensity * lamp;
     const sx = pointer.sx * 1.7 * sway + Math.sin(time * 0.33) * 0.9 * (calm ? 0 : 1), sy = -pointer.sy * 1.3 * sway + Math.cos(time * 0.26) * 0.5 * (calm ? 0 : 1);
-    stage.spot.position.set(seen.x + 3.2 + sx, seen.y + 4.6 + sy, seen.z + 9); stage.spot.target.position.set(seen.x + sx * 0.75, seen.y + sy * 0.75, seen.z); stage.spot.intensity = Math.max(0, cur.spot) * (1 - intro) * mix(1.6, 5, L.night);
+    stage.spot.position.set(seen.x + 3.2 + sx, seen.y + 4.6 + sy, seen.z + 9); stage.spot.target.position.set(seen.x + sx * 0.75, seen.y + sy * 0.75, seen.z); stage.spot.intensity = Math.max(0, cur.spot) * (1 - intro) * mix(1.5, 3.7, L.night);
     shared.uLamp.value = lamp * (here().section === 'hero' ? 0 : 1); shared.uLume.value = Math.max(0, cur.lume); shared.uWater.value = calm ? 0 : cur.water; shared.uTime.value = time; watch.disc.uniforms.lamp.value = 0.25 + 0.75 * lamp;
-    post.bloom.strength = 0.042 + cur.lume * 0.21; post.bloom.threshold = 2.2 - cur.lume * 1.75; gradeForHour(skyHour, post.grade); post.shafts.enabled = full && world.sun.visible > 0.01; post.shafts.pos.set(world.sun.ndc.x * 0.5 + 0.5, world.sun.ndc.y * 0.5 + 0.5); post.shafts.strength = world.sun.visible * lamp; post.shafts.color.copy(world.sun.color);
+    post.bloom.strength = 0.026 + cur.lume * 0.21; post.bloom.threshold = 2.2 - cur.lume * 1.75; gradeForHour(skyHour, post.grade); post.shafts.enabled = full && world.sun.visible > 0.01; post.shafts.pos.set(world.sun.ndc.x * 0.5 + 0.5, world.sun.ndc.y * 0.5 + 0.5); post.shafts.strength = world.sun.visible * lamp; post.shafts.color.copy(world.sun.color);
     type.update(t ? 0 : clamp(cur.type, 0, 1), 0.2 + ((time * 0.16) % 3.2)); motes.update(time, px * 1.9, 0.4 + 0.6 * lamp); burst.update(dt, px * 1.9);
 
     // bezel and hands
     if (!bez.held) { if (calm) bez.a = bezelGoal(); else spring(bez, bv, 'a', bezelGoal(), dt, 90, 0.74); detents(time); } else bv.a = 0; watch.P.bezel.rotation.z = bez.a; shared.uPick.value = bez.a;
     const running = S.wheelOut < 0; wheelRun += ((running ? 1 : 0) - wheelRun) * (1 - Math.exp(-dt * (running ? 5 : 2.4)));
     const el = (performance.now() - t0.at) / 1000, n = Math.floor(el), f = el - n, snap = calm ? 1 : 1 - Math.exp(-f * 42) * Math.cos(f * 78); if (running) shown.second = t0.sec + n - 1 + snap;
-    const redTo = nearest(mod(shown.hour, 24), shown.red, 24); if (calm) shown.red = redTo; else spring(shown, cv, 'red', redTo, dt, 40, 1); watch.setTime(mod(shown.hour, 12), shown.second ?? 0, shown.red);
+    watch.setTime(mod(shown.hour, 12), shown.second ?? 0);
     const s = here(); spring(shown, cv, 'counter', S.open + 1, dt, calm ? 4000 : 60, 0.7); spring(shown, cv, 'year', s.year, dt, calm ? 4000 : 40, 0.8); watch.setCounters?.({ project: shown.counter, year: shown.year, hour: mod(shown.hour, 24) });
 
     // the year

@@ -48,12 +48,10 @@ export function dialPrint(px) {
     g.fillRect(-w / 2, -1.485 * u, w, h); g.restore();
   }
   g.globalAlpha = 1;
-  // Odd hours of the 24-hour scale sit between the applied markers. The red hand shows the time in India.
   g.fillStyle = red;
-  for (let h = 1; h < 24; h += 2) arcText(g, String(h), 1.262 * u, (h / 24) * TAU, 0.074 * u, { spacing: 0.02, weight: 600 });
-  g.font = `italic 500 ${0.140 * u}px "Bodoni Moda"`; g.textAlign = 'center'; g.fillText('Jack of all trades', 0, -0.690 * u);
+  g.font = `italic 500 ${0.112 * u}px "Bodoni Moda"`; g.textAlign = 'center'; g.fillText('Jack of all trades', 0, -0.715 * u);
   g.fillStyle = white;
-  spaced(g, 'PROFESSIONAL', 0, -0.560 * u, 0.062 * u, 0.18, `500 ${0.062 * u}px Jost`);
+  spaced(g, 'PROFESSIONAL', 0, -0.607 * u, 0.050 * u, 0.22, `500 ${0.050 * u}px Jost`);
   for (const [t, a] of [['INDIA', 0.118], ['MADE', -0.118]]) arcText(g, t, 1.385 * u, Math.PI + a, 0.046 * u, { flip: true, spacing: 0.14, weight: 500 });
 
   // The small dials. Every tick of the year counter is a month.
@@ -81,16 +79,16 @@ export function bezelPrint(px) {
   const c = canvas(px), g = c.getContext('2d'), u = px / (2 * BEZEL_HALF);
   g.translate(px / 2, px / 2); g.fillStyle = '#fff';
   // A dive timer. The glowing dot of the model sits at 1 o'clock, so the whole scale starts there, and the bezel rests turned back by 30 degrees.
-  g.rotate(TAU / 12); const R = 1.770;
-  g.beginPath(); g.moveTo(-0.185 * u, -(R + 0.128) * u); g.lineTo(0.185 * u, -(R + 0.128) * u); g.lineTo(0, -(R - 0.142) * u); g.closePath(); g.fill();
+  g.rotate(TAU / 12); const R = 1.748;
+  g.beginPath(); g.moveTo(-0.150 * u, -(R + 0.108) * u); g.lineTo(0.150 * u, -(R + 0.108) * u); g.lineTo(0, -(R - 0.118) * u); g.closePath(); g.fill();
   for (let m = 1; m < 60; m++) {
     const a = m / 60 * TAU;
-    if (m % 10 === 0) { arcText(g, String(m), R * u, a, 0.262 * u, { spacing: 0.02, weight: 600 }); continue; }
+    if (m % 10 === 0) { arcText(g, String(m), R * u, a, 0.212 * u, { spacing: 0.04, weight: 500 }); continue; }
     if ([1, 9].includes(m % 10)) continue; // room for the numerals and the triangle
     g.save(); g.rotate(a);
-    if (m % 5 === 0) g.fillRect(-0.026 * u, -(R + 0.095) * u, 0.052 * u, 0.19 * u);
-    else if (m < 15) g.fillRect(-0.012 * u, -(R + 0.055) * u, 0.024 * u, 0.11 * u);
-    else { g.beginPath(); g.arc(0, -R * u, 0.018 * u, 0, TAU); g.fill(); }
+    if (m % 5 === 0) g.fillRect(-0.020 * u, -(R + 0.075) * u, 0.040 * u, 0.15 * u);
+    else if (m < 15) g.fillRect(-0.0095 * u, -(R + 0.045) * u, 0.019 * u, 0.09 * u);
+    else { g.beginPath(); g.arc(0, -R * u, 0.0145 * u, 0, TAU); g.fill(); }
     g.restore();
   }
   return toTexture(c, { srgb: false });
@@ -126,7 +124,7 @@ export function wheelLabel(text, gear, px = 512) {
 
 // One tile of the engraving on the inner wall. It goes round the dial eight times.
 export function wallPrint() {
-  const c = canvas(1024, 128), g = c.getContext('2d'); g.fillStyle = '#fff';
+  const c = canvas(1024, 128), g = c.getContext('2d'); g.fillStyle = '#fff'; g.translate(512, 64); g.scale(0.62, 0.62); g.translate(-512, -64); // small, like the engraving on a real watch
   spaced(g, 'VIDHAN MERTIYA', 440, 66, 82, 0.16, '500 82px Jost'); g.lineWidth = 8; g.strokeStyle = '#fff'; for (const p of [[934, 96, 934, 36, 968, 88, 1002, 36, 1002, 96], [950, 32, 968, 60, 986, 32]]) { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }
   const t = toTexture(c, { srgb: false }); t.wrapS = THREE.RepeatWrapping; return t;
 }
