@@ -46,8 +46,8 @@ export const TRAINING = [
 ];
 export const RECORD = [
   { where: 'Identity Labs', logo: 'identity-labs', now: true, roles: [['Engineer', 'June 2026 to present']] },
-  { where: 'Riverline', logo: 'riverline', roles: [['Software Engineering Intern', 'January 2026']] },
-  { where: 'Ground Zero', logo: 'ground-zero', roles: [['Social Media Intern', 'July 2024']] },
+  { where: 'Riverline', logo: 'riverline', roles: [['Software Engineering Intern', 'Jan 2026']] },
+  { where: 'Ground Zero', logo: 'ground-zero', roles: [['Social Media Intern', 'Jul 2024']] },
   { where: 'Quest Alliance', logo: 'quest-alliance', roles: [['Data Intern', 'Dec 2023 to Feb 2024'], ['Intern', 'Sep to Nov 2021']] },
 ];
 

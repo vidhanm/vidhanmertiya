@@ -121,17 +121,39 @@ body.stopped .wheel { color: var(--red); }
   .go > button:hover { text-decoration-color: currentColor; }
 }
 /* On a wide screen the scene itself shows the name, very large, behind the watch. */
-@media (min-width: 861px) and (min-aspect-ratio: 1/1) { .js body:not(.plain) #hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+.swipe { display: none; }
+@media (min-width: 861px) and (min-aspect-ratio: 1/1), (max-height: 480px) and (min-aspect-ratio: 1/1) { .js body:not(.plain) #hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 860px) and (min-height: 481px), (max-aspect-ratio: 1/1) {
   html { font-size: 17px; }
-  .js body::before { inset: 42dvh 0 0; background: linear-gradient(transparent, rgba(2, 6, 10, .93) 40px); }
+  .js { --foot: calc(92px + max(4px, env(safe-area-inset-bottom))); }
+  .js body::before { inset: 38dvh 0 0; background: linear-gradient(transparent, rgba(2, 6, 10, .93) 44px); }
   .js body::after { height: 34dvh; background: linear-gradient(transparent, rgba(2, 6, 10, .88) 70%); }
-  .js .card:not(#hero), .js .sheet { left: 0; right: 0; width: auto; top: 44dvh; bottom: 0; max-height: none; padding: 30px var(--gap) 110px; transform-origin: 50% 50%; -webkit-mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 116px), transparent calc(100% - 78px)); mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 116px), transparent calc(100% - 78px)); }
+  .js .card:not(#hero), .js .sheet { left: 0; right: 0; width: auto; top: 40dvh; bottom: 0; max-height: none; padding: 28px var(--gap) calc(var(--foot) + 32px); transform-origin: 50% 50%; --fade: linear-gradient(transparent, #000 26px, #000 calc(100% - var(--foot) - 30px), transparent calc(100% - var(--foot))); -webkit-mask: var(--fade); mask: var(--fade); }
   .js .sheet { transform: translateY(24px); } .js .sheet.on { transform: none; }
 
-  #hero { bottom: 104px; left: 0; right: 0; padding: 0 var(--gap); }
-  #rail { bottom: max(4px, env(safe-area-inset-bottom)); } #rail span { opacity: 0; } #rail li[data-on] span { opacity: 1; } 
-  .wheels b, .jobs h3 { font-size: 23px; } .wheels span, #more, .card .jobs .when { font-size: 16px; } .card .jobs p { font-size: 17px; gap: 12px; } .card .jobs .bare { line-height: 28px; } .wheels button { gap: 0 11px; } .card h2, .sheet h2 { font-size: 27px; } #card-intel h2 { font-size: 23px; } .jobs, .wheels { margin-top: 18px; }
+  #hero { bottom: calc(var(--foot) - 6px); left: 0; right: 0; padding: 0 var(--gap); }
+  .js .swipe { display: block; margin-top: 6px; font-size: 17px; color: var(--soft); }
+  #rail { bottom: max(4px, env(safe-area-inset-bottom)); } #rail li:last-child { flex: 0 0 56px; } #rail span { opacity: 0; } #rail li[data-on] span { opacity: 1; }
+  .card h2, .sheet h2 { font-size: 26px; } #card-intel h2 { font-size: 23px; }
+  .card h2 + p, .sheet h2 + p { margin-top: 12px; }
+  .jobs, .wheels { margin-top: 14px; }
+  .wheels b, .jobs h3 { font-size: 21px; } .wheels button { gap: 0 10px; padding: 12px 0; } .wheels span { font-size: 15px; white-space: nowrap; } #more { margin-top: 8px; padding: 10px 0; font-size: 17px; }
+  .jobs li { padding: 12px 0; } .jobs .mark-row { padding-left: 56px; } .jobs img { width: 42px; height: 42px; top: 15px; border-radius: 9px; }
+  .card .jobs p { font-size: 16px; gap: 12px; margin-top: 2px; } .card .jobs .when { font-size: 15px; }
+  /* One role: its date moves up beside the name, so the role stays on one line. */
+  .jobs li:not(:has(p ~ p)) .when { position: absolute; right: 0; top: 16px; }
+  /* The buttons of a project come before the picture, so nobody has to scroll to find them. */
+  .js .project { display: flex; flex-direction: column; } .js .project > * { flex: none; } .js .project .plate { order: 1; margin-top: 18px; } .js .project .tech { order: 2; }
+  .js .project .go { margin-top: 14px; gap: 6px 15px; font-size: 16px; } .js .project .solid { padding: 10px 16px; }
+}
+/* A phone on its side keeps the wide layout, at a smaller size. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  html { font-size: 16px; }
+  .js .card:not(#hero), .js .sheet { width: 45vw; top: 43%; right: max(24px, env(safe-area-inset-right)); max-height: calc(100dvh - 128px); }
+  .card h2, .sheet h2, #card-intel h2, #card-contact h2 { font-size: 22px; } .card h2 + p, .sheet h2 + p { margin-top: 10px; }
+  .jobs, .wheels { margin-top: 12px; } .jobs h3, .wheels b { font-size: 19px; } .jobs li { padding: 9px 0; } .jobs .mark-row { padding-left: 50px; } .jobs img { width: 36px; height: 36px; top: 12px; }
+  .card .jobs p { font-size: 15px; margin-top: 1px; } .card .jobs .when, .wheels span { font-size: 14px; } .go { margin-top: 16px; } .links { margin-top: 10px; }
+  #rail { left: max(var(--gap), env(safe-area-inset-left)); right: max(var(--gap), env(safe-area-inset-right)); bottom: 0; }
 }
 
 /* ---- without the 3D stage: a normal page ---- */

@@ -63,7 +63,7 @@ async function boot() {
   const keys = new Set(), pointer = { x: 0, y: 0, sx: 0, sy: 0, used: false };
   const cards = []; for (const n of $$('.card')) cards[+n.dataset.stop] = n;
   const projects = $$('.project'), here = () => STOPS[S.stop];
-  const tall = () => innerWidth / innerHeight < 1 || innerWidth <= 860;
+  const tall = () => innerWidth / innerHeight < 1 || (innerWidth <= 860 && innerHeight > 480); // the same rule as the media query
 
 
   // ---------------------------------------------------------------- moving through the day
@@ -77,7 +77,7 @@ async function boot() {
 
   function arriveAt(i) { // the middle of the ring now shows another card
     const s = STOPS[i], was = here();
-    S.stop = i; cards.forEach((n, k) => (n.inert = k !== i || !!S.sheet)); $$('#rail a').forEach((n) => n.setAttribute('aria-current', String(+n.dataset.stop === i))); $$('#rail li').forEach((n) => n.toggleAttribute('data-on', n.dataset.section === s.section));
+    if (coarse) pointer.used = false; S.stop = i; cards.forEach((n, k) => (n.inert = k !== i || !!S.sheet)); $$('#rail a').forEach((n) => n.setAttribute('aria-current', String(+n.dataset.stop === i))); $$('#rail li').forEach((n) => n.toggleAttribute('data-on', n.dataset.section === s.section));
     if (was.section === 'missions' && s.section !== 'missions') more(false); // the next visit starts with the best three
     if (s.section !== was.section) audio.section(s.section); audio.click(1); buzz(8); aim(false);
   }
@@ -89,7 +89,7 @@ async function boot() {
   function cover(id) {
     if (S.sheet === id) return; if (S.open >= 0) { putBack(); laser.cancel(); shared.uPip.value = 0; aim(false); $('.plate', projects[S.open]).classList.remove('busy'); $('video', projects[S.open])?.pause(); }
     S.sheet = id; body.classList.toggle('secret', id === 'secret'); S.open = projects.findIndex((n) => n.id === id); last.fill(9); hover(-1); if (S.open >= 0) { const n = projects[S.open], film = $('video', n); history.replaceState(null, '', `#${n.id.slice(8)}`); preparePlate($('.plate', n)); if ($('.plate', n).classList.contains('done')) film?.play().catch(() => {}); audio.click(1); }
-    for (const n of $$('.sheet')) { n.classList.toggle('on', n.id === id); n.inert = n.id !== id; } cards.forEach((n, k) => (n.inert = k !== S.stop || !!id)); audio.section(id === 'secret' ? id : here().section); if (id) $(`#${id} h2`).focus({ preventScroll: true }); }
+    for (const n of $$('.sheet')) { n.classList.toggle('on', n.id === id); n.inert = n.id !== id; } cards.forEach((n, k) => (n.inert = k !== S.stop || !!id)); if (!id) rested(); audio.section(id === 'secret' ? id : here().section); if (id) $(`#${id} h2`).focus({ preventScroll: true }); }
 
   // ---------------------------------------------------------------- bezel
   const bez = { a: SIXTH / 2, v: 0, to: SIXTH / 2, held: false, aim: false, notch: 0, last: 0 };
@@ -222,7 +222,7 @@ async function boot() {
   const spring = (o, v, k, to, dt, s, z) => { const w = Math.sqrt(s), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let x = o[k], y = v[k]; for (let i = 0; i < n; i++) { y += (s * (to - x) - 2 * z * w * y) * h; x += y * h; } o[k] = x; v[k] = y; };
   const WARM = new THREE.Color(0xfff1de), jv = { pos: 0, off: 0 }, bv = { a: 0 }, sv = { boom: 0 }, ov = { x: 0, y: 0 }, goal = filled({}), eul = new THREE.Euler(), rot = new THREE.Matrix4(), seen = new THREE.Vector3(), before = new THREE.Vector3(), origin = new THREE.Vector3();
   const shown = { hour: hourAt(0), counter: 0, year: 2026, counterV: 0, yearV: 0, red: 0 }, cv = { counter: 0, year: 0, red: 0, hour: 0 };
-  function fit(g, focus) { const a = innerWidth / innerHeight; if (tall()) g.d *= focus.near ? 1.3 : Math.max(1, (g.side ? 0.86 : 0.84) / a); else if (a < 1.5) g.d *= 1.5 / a; return g; }
+  function fit(g, focus) { const a = innerWidth / innerHeight; if (tall()) g.d *= focus.near ? 1.3 : Math.max(1, mix(0.84 / a, Math.max(0.86 / a, 1.72), clamp(g.side, 0, 1))); else if (a < 1.5) g.d *= 1.5 / a; return g; }
   function aimPose() {
     let near = false;
     if (S.phase !== 'watch') Object.assign(goal, REST, POSE.front); else if (S.sheet === 'secret') Object.assign(goal, REST, POSE.secret); else if (S.open >= 0) Object.assign(goal, gearPoses[S.open]), near = true;
@@ -261,7 +261,7 @@ async function boot() {
 
     // camera: a fixed lens, shifted off its axis so that the watch leaves room for the text
     seen.set(cur.fx, cur.fy, cur.fz).applyEuler(eul.set(cur.rx, cur.ry, cur.rz)); const jit = S.shake * 0.16; camera.aspect = innerWidth / innerHeight; camera.position.set(seen.x + (Math.random() - 0.5) * jit, seen.y + cur.up + (Math.random() - 0.5) * jit, seen.z * 0.6 + cur.d); camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8] += t ? 0 : cur.side * 0.44; camera.projectionMatrix.elements[9] += t ? -cur.side * 0.46 - (1 - cur.side) * 0.10 : 0; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
+    camera.projectionMatrix.elements[8] += t ? 0 : cur.side * 0.44; camera.projectionMatrix.elements[9] += t ? -cur.side * 0.50 - (1 - cur.side) * 0.10 : 0; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
 
     // 00:07
     const deep = S.sheet === 'secret'; barrel.update(deep, dt, calm); if (barrel.shown) { const b = barrel.u, a = camera.aspect; watch.root.updateMatrixWorld(); v3.setFromMatrixPosition(watch.root.matrixWorld).project(camera); b.aspect.value = a; b.at.value.set(v3.x * a, v3.y); const x = v3.x * a, y = v3.y; v3.setFromMatrixPosition(watch.root.matrixWorld).add(origin.set(0, 2.45, 0)).project(camera); origin.set(0, 0, 0); b.hole.value = Math.hypot(v3.x * a - x, v3.y - y); b.lean.value.set(-pointer.sx, pointer.sy).multiplyScalar(0.10 * sway); }

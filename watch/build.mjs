@@ -74,6 +74,7 @@ const html = `<!DOCTYPE html>
   <section aria-label="Start">
     <article class="card" id="hero" data-stop="0">
       <h1>${PERSON.first} ${PERSON.last}</h1>
+      <p class="swipe">Swipe to begin</p>
     </article>
   </section>
   <section aria-label="Education">${card('training', `
