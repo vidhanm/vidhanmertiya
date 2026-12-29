@@ -52,7 +52,13 @@ const html = `<!DOCTYPE html>
 <meta name="theme-color" content="#02060a">
 <meta property="og:title" content="Vidhan Mertiya">
 <meta property="og:description" content="${esc(PERSON.line)}">
-<meta property="og:image" content="https://vidhanmertiya.vercel.app/watch/assets/card.jpg">
+<link rel="canonical" href="https://vidhanmertiya.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vidhanmertiya.com/">
+<meta property="og:image" content="https://vidhanmertiya.com/watch/assets/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A blue and steel watch above a dark sea">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/watch/assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/watch/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>

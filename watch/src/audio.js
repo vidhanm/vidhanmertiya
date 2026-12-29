@@ -114,13 +114,7 @@ export function createAudio(phase = () => 0) {
     // A button of the stopwatch: the spring gives way, then the lever falls into its notch. The way back is lighter.
     pusher(down) { if (!G) return; const t = now(); for (const [d, f, k] of down ? [[0, 1900, 0.5], [0.028, 3400, 1]] : [[0, 2700, 0.35]]) { G.noise(t + d, 0.05, G.node('BiquadFilter', { type: 'bandpass', frequency: f, Q: 4 }, G.env(t + d, 0.8 * k, 0.0006, 0.018, G.sfx))); G.osc('sine', f * 0.42, t + d, 0.04, G.env(t + d, 0.08 * k, 0.0006, 0.022, G.sfx)); } },
     crown() { if (!G) return; const t = now(); for (const [d, f] of [[0, 2600], [0.055, 1500]]) G.noise(t + d, 0.06, G.node('BiquadFilter', { type: 'bandpass', frequency: f, Q: 3 }, G.env(t + d, 0.9, 0.001, 0.04, G.sfx))); },
-    beep(high) { if (!G) return; const t = now(); G.osc('square', high ? 2093 : 1568, t, 0.12, G.env(t, 0.07, 0.002, 0.09, G.sfx)); },
     whoosh(d = 0.7) { if (!G) return; const t = now(), f = G.node('BiquadFilter', { type: 'bandpass', Q: 1.1 }, G.env(t, 0.35, d * 0.5, d * 0.6, G.sfx)); f.frequency.setValueAtTime(240, t); f.frequency.exponentialRampToValueAtTime(2600, t + d * 0.6); f.frequency.exponentialRampToValueAtTime(300, t + d * 1.1); G.noise(t, d * 1.2, f); },
-    boom() {
-      if (!G) return; const t = now(), o = G.osc('sine', 92, t, 1.8, G.env(t, 1.0, 0.003, 1.5, G.sfx)); o.frequency.exponentialRampToValueAtTime(24, t + 0.9);
-      const f = G.node('BiquadFilter', { type: 'lowpass' }, G.env(t, 0.8, 0.002, 0.9, G.sfx)); f.frequency.setValueAtTime(6000, t); f.frequency.exponentialRampToValueAtTime(120, t + 0.7); G.noise(t, 1.2, f);
-      for (let i = 0; i < 14; i++) { const d = 0.08 + Math.random() * 1.1, e = G.env(t + d, 0.05 * (1.2 - d), 0.001, 0.5, G.sfx); e.connect(G.sfxVerb); G.osc('sine', 1500 + Math.random() * 5200, t + d, 0.6, e); }
-    },
     laser(d) {
       if (!G) return; const t = now(), g = G.node('Gain', { gain: 0 }, G.sfx); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.10, t + 0.05); g.gain.setValueAtTime(0.10, t + d - 0.06); g.gain.linearRampToValueAtTime(0, t + d);
       const f = G.node('BiquadFilter', { type: 'bandpass', frequency: 2100, Q: 1.8 }, g); for (const k of [-9, 0, 11]) G.osc('sawtooth', 466, t, d, f, k);

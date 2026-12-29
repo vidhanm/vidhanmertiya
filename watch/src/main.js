@@ -6,7 +6,7 @@ import { createAudio } from './audio.js';
 import { createLaser } from './laser.js';
 import { preparePlate } from './plates.js';
 import { gradeForHour } from './post.js';
-import { bigType, dust, sparks, yearRing, gunBarrel } from './fx.js';
+import { bigType, dust, yearRing, gunBarrel } from './fx.js';
 import year from './github.json';
 import { shared } from './materials.js';
 import { SECTIONS, PERSON } from './data.js';
@@ -53,12 +53,12 @@ async function boot() {
   const barrel = gunBarrel(); scene.add(...barrel.meshes);
   const bars = yearRing(year.days), $day = $('#day'), dayText = $day.textContent; let dayShown = -2;
   const level = createLevel(), audio = createAudio(() => ((performance.now() - t0.at) / 1000) % 1), laser = createLaser($('#beam'));
-  scene.add(camera); const type = bigType(camera), motes = dust(coarse ? 60 : 160), burst = sparks(coarse ? 160 : 420); scene.add(motes.mesh, burst.mesh);
+  scene.add(camera); const type = bigType(camera), motes = dust(coarse ? 60 : 160); scene.add(motes.mesh);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x334455, 0); scene.add(hemi);
 
   // ---------------------------------------------------------------- state
   // phase: level -> wrist -> upgrade -> watch. In the watch phase, J is the place in the day and `sheet` can cover it.
-  const S = { phase: 'level', stop: 0, sheet: '', open: -1, blown: false, arming: false, wheelOut: -1, gen: 4, raise: 0, raiseTo: 0, crown: 0, crownTo: 0, shake: 0, flash: 0, boom: 0, boomV: 0 };
+  const S = { phase: 'level', stop: 0, sheet: '', open: -1, wheelOut: -1, gen: 4, raise: 0, raiseTo: 0, crown: 0, crownTo: 0, flash: 0 };
   const J = { pos: 0, v: 0, to: 0, idle: 0, dir: 0, off: 0, held: null, pose: 0 }; // while a hand is held, the watch keeps the pose of `pose`
   const keys = new Set(), pointer = { x: 0, y: 0, sx: 0, sy: 0, used: false };
   const cards = []; for (const n of $$('.card')) cards[+n.dataset.stop] = n;
@@ -102,7 +102,7 @@ async function boot() {
   function route(slug) { const p = projects.findIndex((n) => n.id === `project-${slug}`), i = bySlug(slug); if (p >= 0) openProject(p); else if (i > 0) go(i); }
   function rested() { // the glide is over
     const s = here(); see(s.section); history.replaceState(null, '', s.section === 'hero' ? location.pathname : `#${s.slug}`); $('#say').textContent = s.section === 'hero' ? s.title : `${String(s.hour % 24).padStart(2, '0')}:00, ${s.title}`;
-    if (S.wantFocus) { S.wantFocus = false; $('h2', cards[S.stop])?.focus({ preventScroll: true }); } if (s.section === 'missions' && !S.blown) detonate();
+    if (S.wantFocus) { S.wantFocus = false; $('h2', cards[S.stop])?.focus({ preventScroll: true }); }
   }
   function cover(id) {
     if (S.sheet === id) return; if (S.open >= 0) { putBack(); laser.cancel(); shared.uPip.value = 0; aim(false); $('.plate', projects[S.open]).classList.remove('busy'); $('video', projects[S.open])?.pause(); }
@@ -116,13 +116,7 @@ async function boot() {
   function bezelGoal() { return nearest(bez.aim ? AIM : SIXTH / 2, bez.a, TAU); } // at rest the triangle stands at 12
   function detents(t) { const n = Math.round(bez.a / (TAU / 60)); if (n !== bez.notch) { bez.notch = n; if (t - bez.last > 0.022) { bez.last = t; audio.click(bez.held ? 1 : 0.4); if (bez.held) buzz(6); } } }
 
-  // ---------------------------------------------------------------- missions: detonator, laser, wheels
-  async function detonate() {
-    if (S.blown || S.arming) return; S.arming = true;
-    if (!calm) for (let i = 0; i < 3; i++) { audio.beep(i === 2); shared.uPip.value = 1; buzz(20); await wait(0.11); shared.uPip.value = 0; await wait(i === 2 ? 0.1 : 0.22); }
-    S.arming = false; if (here().section !== 'missions') return; S.blown = true; if (calm) return;
-    audio.boom(); buzz([60, 30, 120]); S.flash = 0.8; S.shake = 1; S.boomV = 7; burst.burst(new THREE.Vector3(0, 0, 0.4));
-  }
+  // ---------------------------------------------------------------- missions: laser, wheels
   async function cut(plate) {
     if (plate.classList.contains('done') || plate.classList.contains('busy')) return; plate.classList.add('busy'); audio.unlock(); const film = $('video', plate); if (film) film.preload = 'auto';
     if (!calm) { aim(true); await wait(0.8); if (!plate.classList.contains('busy')) return; shared.uPip.value = 1; audio.laser(1.9); await laser.cut(plate, 1.9); shared.uPip.value = 0; aim(false); }
@@ -182,7 +176,7 @@ async function boot() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), canvas = $('#stage'), v3 = new THREE.Vector3(), orbit = { x: 0, y: 0, vx: 0, vy: 0 };
   function pick(x, y) {
     if (S.phase !== 'watch') return null; ndc.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(S.boom > 0.5 && cur.e > 0.5 ? watch.gears.map((g) => g.hit) : watch.hits, false).find((x) => x.object.userData.kind !== 'job' || x.object.parent.scale.x > 0.5); return h ? h.object.userData : null;
+    const h = ray.intersectObjects(cur.e > 0.5 ? watch.gears.map((g) => g.hit) : watch.hits, false).find((x) => x.object.userData.kind !== 'job' || x.object.parent.scale.x > 0.5); return h ? h.object.userData : null;
   }
   const flat = (v) => { v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; };
   // Position on the face of the watch for a point of the screen: the angle runs clockwise from 12, the radius is in centimetres.
@@ -257,10 +251,10 @@ async function boot() {
 
   // ---------------------------------------------------------------- frame
   const spring = (o, v, k, to, dt, s, z) => { const w = Math.sqrt(s), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let x = o[k], y = v[k]; for (let i = 0; i < n; i++) { y += (s * (to - x) - 2 * z * w * y) * h; x += y * h; } o[k] = x; v[k] = y; };
-  const WARM = new THREE.Color(0xfff1de), jv = { pos: 0, off: 0 }, bv = { a: 0 }, sv = { boom: 0 }, ov = { x: 0, y: 0 }, goal = filled({}), eul = new THREE.Euler(), rot = new THREE.Matrix4(), seen = new THREE.Vector3(), before = new THREE.Vector3(), origin = new THREE.Vector3();
+  const WARM = new THREE.Color(0xfff1de), jv = { pos: 0, off: 0 }, bv = { a: 0 }, ov = { x: 0, y: 0 }, goal = filled({}), eul = new THREE.Euler(), rot = new THREE.Matrix4(), seen = new THREE.Vector3(), before = new THREE.Vector3(), origin = new THREE.Vector3();
   // Bounce follows Apple's talk "Designing Fluid Interfaces": only heavy parts have it, it comes from their own speed, and it stays small.
   // The number after the stiffness is the damping: 1 does not bounce, 0.8 is Apple's "20% bounce". Text, sky and light keep 1.
-  const HANDS = [44, 0.82], OPENS = [46, 0.74], BODY = [34, 0.3], hands = { h: hourAt(0) }, hv = { h: 0 }, swing = { y: 0 }, wv = { y: 0 };
+  const HANDS = [44, 0.82], OPENS = [11, 0.95], BODY = [34, 0.3], hands = { h: hourAt(0) }, hv = { h: 0 }, swing = { y: 0 }, wv = { y: 0 };
   const shown = { hour: hourAt(0), counter: 0, year: 2026, counterV: 0, yearV: 0 }, cv = { counter: 0, year: 0, hour: 0 };
   function fit(g, focus) { const a = innerWidth / innerHeight; if (tall()) g.d *= focus.near ? 1.3 : Math.max(1, mix(0.84 / a, Math.max(0.86 / a, 1.72), clamp(g.side, 0, 1))); else if (a < 1.5) g.d *= 1.5 / a; return g; }
   function aimPose() {
@@ -273,7 +267,7 @@ async function boot() {
   let prev = performance.now(), time = 0, wheelRun = 1, dPrev = 13, settled = true;
   function frame(ms) {
     requestAnimationFrame(frame); const raw = (ms - prev) / 1000; prev = ms; const dt = clamp(raw, 0.0005, 0.05); time += dt; window.__frames = (window.__frames || 0) + 1; if (time > 3) stage.pace(raw);
-    const k4 = 1 - Math.exp(-dt * 4); pointer.sx += (pointer.x - pointer.sx) * k4; pointer.sy += (pointer.y - pointer.sy) * k4; S.flash *= Math.exp(-dt * 7); S.shake *= Math.exp(-dt * 4.5); S.crown += (S.crownTo - S.crown) * (1 - Math.exp(-dt * 26)); final.uTime.value = time; final.uFlash.value = S.flash; const px = innerHeight * stage.ratio;
+    const k4 = 1 - Math.exp(-dt * 4); pointer.sx += (pointer.x - pointer.sx) * k4; pointer.sy += (pointer.y - pointer.sy) * k4; S.flash *= Math.exp(-dt * 7); S.crown += (S.crownTo - S.crown) * (1 - Math.exp(-dt * 26)); final.uTime.value = time; final.uFlash.value = S.flash; const px = innerHeight * stage.ratio;
 
     if (S.phase === 'level' || S.phase === 'wrist') {
       S.raise += (S.raiseTo - S.raise) * (1 - Math.exp(-dt * (calm ? 60 : 5.2))); if (S.raiseTo - S.raise < 0.002) S.raise = S.raiseTo;
@@ -301,14 +295,13 @@ async function boot() {
 
     // pose
     const g = aimPose(); for (const k of KEYS) { if (calm) cur[k] = g[k]; else spring(cur, vel, k, k === 'ry' ? nearest(g.ry, cur.ry, TAU) : g[k], dt, ...(k === 'e' ? OPENS : [k === 'type' ? 14 : 70, 1])); }
-    if (S.blown) { if (calm) S.boom = 1; else spring(S, sv, 'boom', 1, dt, 30, 0.6); } if (S.boomV) { sv.boom = S.boomV; S.boomV = 0; }
     if (drag?.kind !== 'orbit') { spring(orbit, ov, 'x', 0, dt, 22, 0.7); spring(orbit, ov, 'y', nearest(0, orbit.y, TAU), dt, 22, 0.7); } else ov.x = ov.y = 0;
-    const sway = full && !calm ? 1 : 0; sweep.t += dt; const intro = Math.exp(-sweep.t * 1.15), e = Math.max(0, cur.e * S.boom), u = clamp(cur.u * S.boom, 0, 1.05);
+    const sway = full && !calm ? 1 : 0; sweep.t += dt; const intro = Math.exp(-sweep.t * 1.15), e = Math.max(0, cur.e), u = clamp(cur.u, 0, 1.05);
     watch.root.rotation.set(cur.rx + orbit.x + sway * (pointer.sy * 0.09 * (1 - 0.7 * cur.year) + Math.sin(time * 0.5) * 0.016), cur.ry + orbit.y + swing.y + sway * (pointer.sx * 0.13 + Math.sin(time * 0.37) * 0.024), cur.rz); watch.explode(e, u, cur.bx, cur.by);
-    stem.a += (stem.to - stem.a) * (1 - Math.exp(-dt * 14)); watch.P.crown.rotation.x = stem.a; watch.P.crown.position.x += S.crown * 0.12; if (S.arming) { watch.P.valve.position.x += shared.uPip.value * 0.043; watch.P.valve.position.y -= shared.uPip.value * 0.025; }
+    stem.a += (stem.to - stem.a) * (1 - Math.exp(-dt * 14)); watch.P.crown.rotation.x = stem.a; watch.P.crown.position.x += S.crown * 0.12;
 
     // camera: a fixed lens, shifted off its axis so that the watch leaves room for the text
-    seen.set(cur.fx, cur.fy, cur.fz).applyEuler(eul.set(cur.rx, cur.ry, cur.rz)); const jit = S.shake * 0.16; camera.aspect = innerWidth / innerHeight; camera.position.set(seen.x + (Math.random() - 0.5) * jit, seen.y + cur.up + (Math.random() - 0.5) * jit, seen.z * 0.6 + cur.d); camera.updateProjectionMatrix();
+    seen.set(cur.fx, cur.fy, cur.fz).applyEuler(eul.set(cur.rx, cur.ry, cur.rz)); camera.aspect = innerWidth / innerHeight; camera.position.set(seen.x, seen.y + cur.up, seen.z * 0.6 + cur.d); camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] += t ? 0 : cur.side * 0.44; camera.projectionMatrix.elements[9] += t ? -cur.side * 0.50 - (1 - cur.side) * 0.10 : 0; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
 
     // 00:07
@@ -322,7 +315,7 @@ async function boot() {
     stage.spot.position.set(seen.x + 3.2 + sx, seen.y + 4.6 + sy, seen.z + 9); stage.spot.target.position.set(seen.x + sx * 0.75, seen.y + sy * 0.75, seen.z); stage.spot.intensity = Math.max(0, cur.spot) * (1 - intro) * mix(1.5, 3.7, L.night);
     shared.uLamp.value = lamp * (here().section === 'hero' ? 0 : 1); shared.uLume.value = Math.max(0, cur.lume); shared.uWater.value = calm ? 0 : cur.water; shared.uTime.value = time; watch.disc.uniforms.lamp.value = 0.25 + 0.75 * lamp;
     post.bloom.strength = 0.026 + cur.lume * 0.21; post.bloom.threshold = 2.2 - cur.lume * 1.75; gradeForHour(skyHour, post.grade); post.shafts.enabled = full && world.sun.visible > 0.01; post.shafts.pos.set(world.sun.ndc.x * 0.5 + 0.5, world.sun.ndc.y * 0.5 + 0.5); post.shafts.strength = world.sun.visible * lamp; post.shafts.color.copy(world.sun.color);
-    type.update(t ? 0 : clamp(cur.type, 0, 1), 0.2 + ((time * 0.16) % 3.2)); motes.update(time, px * 1.9, 0.4 + 0.6 * lamp); burst.update(dt, px * 1.9);
+    type.update(t ? 0 : clamp(cur.type, 0, 1), 0.2 + ((time * 0.16) % 3.2)); motes.update(time, px * 1.9, 0.4 + 0.6 * lamp);
 
     // bezel and hands
     if (!bez.held) { if (calm) bez.a = bezelGoal(); else spring(bez, bv, 'a', bezelGoal(), dt, 90, 0.74); detents(time); } else bv.a = 0; watch.P.bezel.rotation.z = bez.a; shared.uPick.value = bez.a;

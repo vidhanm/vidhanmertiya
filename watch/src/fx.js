@@ -40,17 +40,6 @@ export function dust(n) {
   } };
 }
 
-export function sparks(n) {
-  const m = points(n, [9, 4.2, 1.5]); let list = []; m.visible = false;
-  return { mesh: m,
-    burst(origin) { list = Array.from({ length: n }, () => { const a = Math.random() * 6.28, u = Math.random() * 2 - 1, r = Math.sqrt(1 - u * u), v = 3 + Math.random() ** 2 * 15; return { p: origin.clone(), v: new THREE.Vector3(Math.cos(a) * r * v, Math.sin(a) * r * v, u * v), l: 0.5 + Math.random() * 1.4, t: 0, w: 0.02 + Math.random() * 0.05 }; }); m.visible = true; },
-    update(dt, px) {
-      if (!m.visible) return; const p = m.geometry.attributes.position, d = m.geometry.attributes.data; m.material.uniforms.px.value = px; let alive = 0;
-      list.forEach((q, i) => { q.t += dt; const k = Math.max(0, 1 - q.t / q.l); if (k) alive++; q.v.multiplyScalar(Math.exp(-dt * 2.2)); q.v.y -= 5 * dt; q.p.addScaledVector(q.v, dt); p.setXYZ(i, q.p.x, q.p.y, q.p.z); d.setXYZW(i, k * k, q.w, 0, 0); });
-      p.needsUpdate = d.needsUpdate = true; if (!alive) m.visible = false;
-    } };
-}
-
 // A true barrier-grid picture: eight frames share one disc in thin slices, and a slit mask shows one frame at a time.
 export function barrierDisc(texture) {
   texture.colorSpace = THREE.NoColorSpace; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
