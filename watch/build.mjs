@@ -60,6 +60,9 @@ const html = `<!DOCTYPE html>
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A blue and steel watch above a dark sea">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vidhan Mertiya">
+<meta name="twitter:description" content="${esc(PERSON.line)}">
+<meta name="twitter:image" content="https://vidhanmertiya.com/watch/assets/card.jpg">
 <link rel="icon" href="/watch/assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/watch/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/watch/assets/watch.glb" as="fetch" crossorigin>

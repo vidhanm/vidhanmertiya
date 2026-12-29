@@ -40,6 +40,17 @@ const TEX = {
   poster2: (g, w, h) => { g.fillStyle = '#eceae4'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.beginPath(); g.arc(32, 27, 12, 0, TAU); g.fill(); g.fillStyle = '#eceae4'; g.font = 'bold 15px Jost'; g.textAlign = 'center'; g.fillText('1', 32, 32); g.fillStyle = '#111'; g.font = 'bold 9px Jost'; g.fillText('MORE', 32, 51); g.fillText('THING', 32, 60); },
 };
 
+// The emblem on the dial: an octopus, a nod to the villains. Its arms are strokes that get thinner toward a curled tip.
+function octopus(g) {
+  const ARMS = [[2.2, 10, 8, 9.5, 14.5, 9, 13.6, 4.6, 10.6, 6.2], [2.2, 11, 7, 13.5, 13.5, 15, 15.6, 11.4, 12.4, 11.2], [1.6, 11.5, 4.5, 15.5, 8.5, 19.5, 12.2, 17.6, 9.6, 15.6], [0.7, 12, 1.2, 16, 2.2, 20.5, 5.8, 19.6, 4.4, 17.2]];
+  const at = (t, a, b, c, d) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+  g.fillStyle = '#e8ead8'; g.beginPath(); g.ellipse(0, 6.4, 3.9, 4.6, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(0, 11, 3, 2.6, 0, 0, 7); g.fill();
+  for (const s of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2, x3, y3, x4, y4] of ARMS) for (let i = 0; i <= 60; i++) {
+    const t = i / 60, u = t < 0.7 ? t / 0.7 : 1, v = t < 0.7 ? 0 : (t - 0.7) / 0.3, x = at(u, x0, x1, x2, x3), y = at(u, y0, y1, y2, y3); g.beginPath(); g.arc(s * (x + (x4 - x3) * v), y + (y4 - y3) * v, 1.25 - 0.75 * t, 0, 7); g.fill();
+  }
+  g.fillStyle = '#0d2f86'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 1.55, 9, 1.05, 0.7, s * 0.5, 0, 7); g.fill(); }
+}
+
 export function createLevel() {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05070a); scene.fog = new THREE.Fog(0x05070a, 4, 15);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.02, 40); scene.add(camera);
@@ -134,7 +145,7 @@ export function createLevel() {
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const g = new THREE.BoxGeometry(0.98 - i * 0.03, 0.3, 0.16), a = 0.28 + i * 0.42; g.rotateX(-s * a); g.translate(0, s * (0.98 + i * 0.21), -0.12 - i * i * 0.09 - i * 0.06); w.add(flat(g, i % 2 ? 0x8d9098 : 0xa8abb4)); }
   { const g = new THREE.CylinderGeometry(0.15, 0.15, 0.2, 7); g.rotateZ(Math.PI / 2); const crown = flat(g, 0xc9ccd4); crown.position.set(1.06, 0, -0.04); w.add(crown); w.userData.crown = crown; }
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.77, 12), new THREE.MeshBasicMaterial({ fog: false, map: tex((g, W) => {
-    g.fillStyle = '#0d2f86'; g.fillRect(0, 0, W, W); g.translate(W / 2, W / 2); g.fillStyle = '#e8ead8'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillRect(-2, -28, 4, i % 3 ? 4 : 8); g.restore(); } g.font = 'bold 9px Jost'; g.textAlign = 'center'; g.fillText('VIDHAN', 0, 15); }) }));
+    g.fillStyle = '#0d2f86'; g.fillRect(0, 0, W, W); g.translate(W / 2, W / 2); g.scale(W / 64, W / 64); g.fillStyle = '#e8ead8'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillRect(-2, -28, 4, i % 3 ? 4 : 8); g.restore(); } g.translate(0, 2.3); g.scale(0.84, 0.84); octopus(g); }, 192, 192) }));
   face.position.z = 0.245; w.add(face);
   for (const [len, wd, a, c] of [[0.42, 0.09, 0.97, 0xeeeee0], [0.64, 0.07, -0.95, 0xeeeee0]]) { const h = new THREE.Mesh(new THREE.PlaneGeometry(wd, len).translate(0, len / 2 - 0.05, 0), new THREE.MeshBasicMaterial({ color: c, fog: false })); h.rotation.z = a; h.position.z = 0.26; w.add(h); }
 
