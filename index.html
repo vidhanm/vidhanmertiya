@@ -1,597 +1,204 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <script>
-    (function() {
-      const t = localStorage.getItem('theme') || 'light';
-      document.documentElement.setAttribute('data-theme', t);
-    })();
-  </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vidhan Mertiya - Portfolio</title>
-  <meta name="description" content="Portfolio of Vidhan Mertiya - builder, developer, and product explorer">
-  <link rel="stylesheet" href="/css/style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:ital,wght@0,400;0,500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
-  <script src="/js/social-previews.js" defer></script>
-  <script src="/js/theme-toggle.js"></script>
-  <style>
-    body {
-      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-    }
-
-    /* Sticky navbar container with Scroll-State Container Query */
-    .navbar-container {
-      position: sticky;
-      top: -1px;
-      z-index: 40;
-      container-type: scroll-state;
-      width: 100%;
-      background: transparent;
-      transition: padding 0.3s ease;
-    }
-
-    .navbar {
-      background: white;
-      border-bottom: 4px solid black;
-      padding: 1rem 2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 2rem;
-      width: 100%;
-      box-sizing: border-box;
-      transition: max-width 0.3s ease, border-radius 0.3s ease, border 0.3s ease, box-shadow 0.3s ease, margin 0.3s ease, padding 0.3s ease;
-    }
-
-    @container scroll-state(stuck: top) {
-      .navbar-container {
-        padding: 0.75rem 1.5rem 0.25rem 1.5rem;
-      }
-      .navbar {
-        max-width: 56rem;
-        margin: 0 auto;
-        border: 4px solid black;
-        border-radius: 0.75rem;
-        box-shadow: 6px 6px 0px rgba(0, 0, 0, 1);
-      }
-    }
-
-    /* Dark mode overrides for navbar container and navbar */
-    html[data-theme="dark"] .navbar {
-      background-color: #0d0e12 !important;
-      border-bottom-color: #ffffff !important;
-    }
-
-    @container scroll-state(stuck: top) {
-      html[data-theme="dark"] .navbar {
-        border: 4px solid #ffffff !important;
-        box-shadow: 6px 6px 0px #000000 !important;
-        background-color: rgba(13, 14, 18, 0.95) !important;
-      }
-    }
-
-    .navbar-left {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-shrink: 0;
-    }
-
-    .navbar-avatar {
-      width: 50px;
-      height: 50px;
-      border-radius: 0.5rem;
-      border: 2px solid black;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-size: 1.25rem;
-      font-weight: bold;
-      box-shadow: 4px 4px 0 rgba(0,0,0,0.15);
-    }
-
-    .navbar-brand {
-      font-size: 0.9rem;
-      font-weight: 900;
-      line-height: 1.1;
-      letter-spacing: -0.01em;
-    }
-
-    .navbar-center {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex: 1;
-    }
-
-    .navbar-nav {
-      display: flex;
-      border: 2px solid black;
-      background: white;
-    }
-
-    .navbar-nav a {
-      padding: 0.5rem 1rem;
-      border-right: 2px solid black;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      cursor: pointer;
-      transition: all 0.2s;
-      background: white;
-      color: black;
-      text-decoration: none;
-    }
-
-    .navbar-nav a:last-child {
-      border-right: none;
-    }
-
-    .navbar-nav a.active {
-      background: black;
-      color: white;
-    }
-
-    .navbar-nav a:hover:not(.active) {
-      background: #f5f5f5;
-    }
-
-    .navbar-right {
-      display: flex;
-      gap: 0.5rem;
-      flex-shrink: 0;
-    }
-
-    .navbar-social {
-      width: 40px;
-      height: 40px;
-      border: 2px solid black;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s;
-      background: white;
-      color: black;
-      text-decoration: none;
-    }
-
-    .navbar-social:hover {
-      background: black;
-      color: white;
-      transform: translateY(-2px);
-    }
-
-    /* Bio section */
-    .bio-section {
-      background: white;
-      border-bottom: 4px solid black;
-      padding: 2.5rem 2rem;
-    }
-
-    .bio-content {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .bio-title {
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      margin-bottom: 1rem;
-    }
-
-    .bio-text {
-      font-size: 1rem;
-      line-height: 1.6;
-      color: #333;
-      max-width: 600px;
-    }
-
-    .bio-list {
-      margin-top: 1.2rem;
-      padding-left: 1.2rem;
-      list-style-type: square;
-      max-width: 600px;
-    }
-    .bio-list li {
-      margin-bottom: 0.6rem;
-      font-size: 0.95rem;
-      line-height: 1.6;
-      color: #333;
-    }
-    html[data-theme="dark"] .bio-list li {
-      color: #cbd5e1 !important;
-    }
-    .bio-list a {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-      border-bottom: 1.5px dashed var(--accent);
-      transition: border-bottom-style 0.2s;
-    }
-    .bio-list a:hover {
-      border-bottom-style: solid;
-    }
-    html[data-theme="dark"] .bio-list a {
-      color: var(--accent) !important;
-      border-bottom-color: var(--accent) !important;
-    }
-    .bio-list a.letterboxd-link {
-      color: #2563eb;
-      border-bottom-color: #2563eb;
-    }
-    html[data-theme="dark"] .bio-list a.letterboxd-link {
-      color: #60a5fa !important;
-      border-bottom-color: #60a5fa !important;
-    }
-
-    .bio-highlights {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
-
-    .bio-highlight {
-      border: 2px solid black;
-      padding: 0.75rem 1.25rem;
-      background: white;
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    /* Projects section */
-    .projects-section {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 3rem 2rem;
-    }
-
-    .section-header {
-      margin-bottom: 2.5rem;
-      border: 3px solid black;
-      background: white;
-      padding: 1.5rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 8px 8px 0 rgba(0,0,0,0.15);
-    }
-
-    .section-header-text p {
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: #999;
-    }
-
-    .section-header-text h3 {
-      font-size: 1.25rem;
-      font-weight: 900;
-      margin-top: 0.5rem;
-      letter-spacing: -0.01em;
-    }
-
-    .project-count {
-      border: 2px solid black;
-      background: black;
-      color: white;
-      padding: 0.5rem 1rem;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    @media (max-width: 1024px) {
-      .navbar {
-        flex-wrap: wrap;
-        padding: 1rem;
-      }
-
-      .navbar-center {
-        order: 3;
-        width: 100%;
-        margin-top: 0.75rem;
-      }
-
-      .navbar-brand {
-        display: none;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .navbar {
-        padding: 0.75rem;
-      }
-
-      .navbar-nav a {
-        padding: 0.4rem 0.7rem;
-        font-size: 0.65rem;
-      }
-
-      .bio-title {
-        font-size: 1.5rem;
-      }
-
-      .bio-highlights {
-        flex-direction: column;
-      }
-
-      .section-header {
-        flex-direction: column;
-        text-align: center;
-        gap: 1rem;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vidhan Mertiya</title>
+<meta name="description" content="Engineer at Identity Labs. Projects, work and a watch that holds them. The portfolio of Vidhan Mertiya, inside a watch.">
+<meta name="theme-color" content="#02060a">
+<meta property="og:title" content="Vidhan Mertiya">
+<meta property="og:description" content="Engineer at Identity Labs. Projects, work and a watch that holds them.">
+<meta property="og:image" content="https://vidhanmertiya.vercel.app/watch/assets/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/watch/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/watch/assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/watch/assets/watch.glb" as="fetch" crossorigin>
+<link rel="stylesheet" href="/css/watch.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="/js/watch.js"></script>
 </head>
-<body>
-  <main class="relative min-h-screen overflow-hidden bg-white text-black">
-    <!-- STICKY TOP NAVBAR (Pattern 1) -->
-    <header class="navbar-container">
-      <nav class="navbar">
-        <!-- Left: Avatar + Brand -->
-        <div class="navbar-left">
-          <div class="navbar-avatar overflow-hidden">
-            <img src="/public/profile.jpg" alt="Vidhan Mertiya" class="w-full h-full object-cover">
-          </div>
-          <div class="navbar-brand">Vidhan<br>Mertiya</div>
-        </div>
+<body data-phase="boot">
+<canvas id="stage" aria-hidden="true"></canvas>
+<canvas id="beam" aria-hidden="true"></canvas>
+<div id="load" aria-hidden="true"><i></i></div>
+<header>
+  <a class="mark" href="#top" aria-label="Vidhan Mertiya, back to the watch"><svg viewBox="0 0 44 38" width="38" height="33" fill="none" stroke-width="4.4" stroke-miterlimit="8"><path d="M4 36V6l18 26L40 6v30" stroke="currentColor"/><path d="M12 4l10 14L32 4" stroke="#ff4a33"/></svg></a>
+  <button id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound (M)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="waves"><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></g><path class="off" d="M15.8 9.6l4.8 4.8M20.6 9.6l-4.8 4.8"/></svg></button>
+</header>
+<button id="skip" type="button">Skip the intro</button>
+<button id="act" class="vh" type="button">Pause the game and look at the watch</button>
+<main id="top">
+  <section aria-label="Start">
+    <article class="card" id="hero" data-stop="0">
+      <h1>Vidhan Mertiya</h1>
+    </article>
+  </section>
+  <section aria-label="Education">
+    <article class="card" id="card-training" data-stop="1">
+      <h2 tabindex="-1">Education</h2>
+      <ul class="jobs"><li class=""><h3>IIT Madras</h3><p><span>BS, Data Science and Applications</span><span class="when">2022 to 2026</span></p></li><li class=""><h3>University of Rajasthan</h3><p><span>Bachelor of Computer Applications</span><span class="when">2021 to 2024</span></p></li></ul>
+    </article>
+  </section>
+  <section aria-label="Work">
+    <article class="card" id="card-record" data-stop="2">
+      <h2 tabindex="-1">Work</h2>
+      <ul class="jobs"><li class="now mark-row"><img src="/watch/assets/logos/identity-labs.png" width="48" height="48" alt=""><h3>Identity Labs</h3><p><span>Engineer</span><span class="when">June 2026 to present</span></p></li><li class="mark-row"><img src="/watch/assets/logos/riverline.png" width="48" height="48" alt=""><h3>Riverline</h3><p><span>Software Engineering Intern</span><span class="when">January 2026</span></p></li><li class="mark-row"><img src="/watch/assets/logos/ground-zero.png" width="48" height="48" alt=""><h3>Ground Zero</h3><p><span>Social Media Intern</span><span class="when">July 2024</span></p></li><li class="mark-row"><img src="/watch/assets/logos/quest-alliance.png" width="48" height="48" alt=""><h3>Quest Alliance</h3><p><span>Data Intern</span><span class="when">Dec 2023 to Feb 2024</span></p><p><span>Intern</span><span class="when">Sep to Nov 2021</span></p></li></ul>
+    </article>
+  </section>
+  <section aria-label="Projects">
+    <article class="card" id="card-missions" data-stop="3">
+      <h2 tabindex="-1">Projects</h2>
+      <ul class="wheels"><li><button type="button" data-project="0"><b>JobSpy</b> <span>search engine for jobs</span></button></li><li><button type="button" data-project="1"><b>RL Voice Agent</b> <span>learns to talk by self-play</span></button></li><li><button type="button" data-project="3"><b>Browser Haptics</b> <span>video you can feel</span></button></li></ul>
+      <button id="more" type="button" aria-expanded="false" aria-controls="rest">7 more</button>
+      <ul class="wheels" id="rest" hidden><li><button type="button" data-project="2"><b>CoinCraft</b> <span>money lessons for children</span></button></li><li><button type="button" data-project="4"><b>100 Days of CUDA</b> <span>a learning log</span></button></li><li><button type="button" data-project="5"><b>IITM Quizzes</b> <span>practice for IIT Madras</span></button></li><li><button type="button" data-project="6"><b>ML Flashcards</b> <span>interview practice</span></button></li><li><button type="button" data-project="7"><b>Card Pick</b> <span>finds your credit card</span></button></li><li><button type="button" data-project="8"><b>Household Services</b> <span>home services on demand</span></button></li><li><button type="button" data-project="9"><b>TalkBook</b> <span>a landing page</span></button></li></ul>
+    </article>
+  </section>
+  <section aria-label="GitHub">
+    <article class="card" id="card-intel" data-stop="4">
+      <h2 tabindex="-1">6,159 contributions in one year.</h2>
+      <p id="day">Each bar around the watch is one day of my GitHub.</p>
+      <p class="go"><a class="solid" href="https://github.com/vidhanm" target="_blank" rel="noopener">See my GitHub</a></p>
+    </article>
+  </section>
+  <section aria-label="Off duty">
+    <article class="card" id="card-offduty" data-stop="5">
+      <h2 tabindex="-1">Lights out.</h2>
+      <p>I love watching movies. They are all on my <a href="https://letterboxd.com/witcher23/" target="_blank" rel="noopener">Letterboxd</a>.</p>
+      <p>I'm a big fan of Steve Jobs.</p>
+      <p>Build fast, ship fast, fail fast.</p>
+      <p class="credit">Music: <a href="https://www.youtube.com/watch?v=qoWCB8AUiP4" target="_blank" rel="noopener">GoldenEye 64 watch pause, remake by 777PROJEKT</a></p>
+      <p class="hint">Turn the hands to 00:07.</p>
+    </article>
+  </section>
+  <section aria-label="Contact">
+    <article class="card" id="card-contact" data-stop="6">
+      <h2 tabindex="-1"><a href="mailto:vidhanmertiya.vm@gmail.com">vidhanmertiya.vm<wbr>@gmail.com</a></h2>
+      <p>It is <time id="ist">--:--</time> in India.</p>
+      <p class="go"><button id="copy" class="solid" type="button">Copy the address</button></p>
+      <p class="links"><a href="https://github.com/vidhanm" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a><a href="https://linkedin.com/in/vidhanmertiya" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a><a href="https://x.com/vidhanmertiya" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a></p>
+    </article>
+  </section>
+</main>
 
-        <!-- Center: Navigation Tabs -->
-        <div class="navbar-center">
-          <div class="navbar-nav">
-            <a href="/" class="active">Projects</a>
-            <a href="/blog">Blog</a>
-          </div>
-        </div>
-
-        <!-- Right: Social Icons -->
-        <div class="navbar-right">
-          <a href="https://github.com/vidhanm" target="_blank" rel="noopener noreferrer" class="navbar-social" aria-label="GitHub">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v 3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-          </a>
-          <a href="https://linkedin.com/in/vidhanmertiya" target="_blank" rel="noopener noreferrer" class="navbar-social" aria-label="LinkedIn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.469v6.766z"/></svg>
-          </a>
-          <a href="https://x.com/vidhanmertiya" target="_blank" rel="noopener noreferrer" class="navbar-social" aria-label="X">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.911-5.622Zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          </a>
-          <a href="mailto:vidhanmertiya.vm@gmail.com" class="navbar-social" aria-label="Email">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-          </a>
-        </div>
-      </nav>
-    </header>
-
-    <!-- BIO SECTION -->
-    <section class="bio-section">
-      <div class="bio-content">
-        <h2 class="bio-title">About Me</h2>
-        <ul class="bio-list">
-          <li>I am a fast learner and a jack of all master of none.</li>
-          <li>I am a cost-efficient guy who loves to do the work in less spend.</li>
-          <li>Loves watching movies (<a href="https://letterboxd.com/witcher23/" target="_blank" rel="noopener noreferrer" class="letterboxd-link">Letterboxd</a>).</li>
-          <li>I'm a big fan of Steve Jobs.</li>
-          <li>Ethics-first will never compromise for any amount of money(can negotiate for $10B :D).</li>
-        </ul>
-        <div class="bio-highlights">
-          <div class="bio-highlight">🚀 Building new things</div>
-          <div class="bio-highlight">💰 Learning product-market fit</div>
-        </div>
+    <article class="sheet project" id="project-jobspy" inert>
+      <h2 tabindex="-1">JobSpy</h2>
+      <p>A search engine for jobs. Go scrapers collect from more than 3,200 companies, and the search forgives typos in 50 ms.</p>
+      <div class="plate" data-name="JobSpy">
+        <video src="/watch/assets/shots/jobspy.mp4" muted loop playsinline preload="none" aria-label="A recording of JobSpy"></video>
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
       </div>
-    </section>
-
-    <!-- PROJECTS SECTION -->
-    <section class="projects-section">
-      <div class="section-header">
-        <div class="section-header-text">
-          <p>Portfolio mix</p>
-          <h3>Live apps, repos, and fresh experiments</h3>
-        </div>
-        <span class="project-count" id="project-count">10 projects</span>
+      <p class="tech">Go, Python, PostgreSQL, Next.js, Docker</p>
+      <p class="go"><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-rl-voice-agent" inert>
+      <h2 tabindex="-1">RL Voice Agent</h2>
+      <p>A reinforcement learning agent that finds the best conversation strategy by self-play. It speaks Hindi and Hinglish.</p>
+      <div class="plate" data-name="RL Voice Agent">
+        <dl class="facts"><div><dt>Dyna-style agent</dt><dd>DDQ</dd></div><div><dt>enhancements</dt><dd>13</dd></div><div><dt>evaluation dashboard</dt><dd>Live</dd></div></dl>
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
       </div>
-
-      <div class="grid gap-5 md:grid-cols-2" id="projects-grid">
-        <!-- Projects will be inserted here via JS -->
+      <p class="tech">PyTorch, FastAPI, Reinforcement learning, NLU</p>
+      <p class="go"><a class="solid" href="https://github.com/vidhanm/RL-DDQ" target="_blank" rel="noopener">Repo</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-coincraft" inert>
+      <h2 tabindex="-1">CoinCraft</h2>
+      <p>Teaches children about money. AI writes the lessons, and coins and achievements keep them going.</p>
+      <div class="plate" data-name="CoinCraft">
+        <img src="/watch/assets/shots/coincraft.webp" width="1280" height="800" alt="The CoinCraft home page" loading="lazy">
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
       </div>
-    </section>
-  </main>
-
-  <script>
-    const projects = [
-      {
-        name: "TalkBook",
-        href: "https://talkbook.live/",
-        description: "A conversational product landing page with a polished real-world feel.",
-        tag: "Commercial",
-        previewType: "iframe",
-        links: [{label: "Live", href: "https://talkbook.live/"}],
-        tech: ["Landing Page", "Product", "Messaging"]
-      },
-      {
-        name: "JobSpy",
-        href: "/public/jobspy-preview.mp4",
-        description: "A comprehensive web application to list and search for jobs across all major employment websites.",
-        tag: "Video",
-        previewType: "video",
-        videoSrc: "/public/jobspy-preview.mp4",
-        links: [{label: "Video", href: "/public/jobspy-preview.mp4"}],
-        tech: ["Go", "Python", "PostgreSQL", "Next.js", "Docker"]
-      },
-      {
-        name: "IITM Quizzes",
-        href: "https://github.com/vidhanm/IITM-quizzes",
-        description: "Full-stack web application for quiz attempts with LLM-generated explanations.",
-        tag: "Repo",
-        previewType: "placeholder",
-        links: [{label: "Repo", href: "https://github.com/vidhanm/IITM-quizzes"}],
-        tech: ["React", "Flask", "Go", "LLM", "TypeScript"]
-      },
-      {
-        name: "CoinCraft",
-        href: "https://coincraft-two.vercel.app/",
-        description: "Teaching children financial literacy through AI-generated learning modules with gamification.",
-        tag: "Live",
-        previewType: "iframe",
-        links: [{label: "Live", href: "https://coincraft-two.vercel.app/"}, {label: "Repo", href: "https://github.com/vidhanm/coincraft"}],
-        tech: ["Vue.js", "Flask", "SQLite", "LLM", "TypeScript"]
-      },
-      {
-        name: "Household Services App",
-        href: "https://github.com/vidhanm/household-services",
-        description: "Full-stack web application for on-demand household services with document verification.",
-        tag: "Repo",
-        previewType: "placeholder",
-        links: [{label: "Repo", href: "https://github.com/vidhanm/household-services"}],
-        tech: ["TypeScript", "Vue.js", "Flask", "SQLite"]
-      },
-      {
-        name: "RL-Based Voice Agent",
-        href: "https://github.com/vidhanm/RL-DDQ",
-        description: "DDQ reinforcement learning agent for optimal conversation strategies using self-play.",
-        tag: "Repo",
-        previewType: "placeholder",
-        links: [{label: "Repo", href: "https://github.com/vidhanm/RL-DDQ"}],
-        tech: ["FastAPI", "Keras", "Reinforcement Learning", "NLU"]
-      },
-      {
-        name: "ML Flashcards",
-        href: "https://ml-flashcards.vercel.app/",
-        description: "Interactive flashcards for machine learning concepts.",
-        tag: "Learning",
-        previewType: "iframe",
-        links: [{label: "Live", href: "https://ml-flashcards.vercel.app/"}],
-        tech: ["Education", "Flashcards", "Web App"]
-      },
-      {
-        name: "100 Days of CUDA",
-        href: "https://100daysofcuda.vercel.app/",
-        description: "A learning log and showcase for CUDA practice and experiments.",
-        tag: "Technical",
-        previewType: "iframe",
-        links: [{label: "Live", href: "https://100daysofcuda.vercel.app/"}],
-        tech: ["CUDA", "Learning Log", "Experiments"]
-      },
-      {
-        name: "Card Pick",
-        href: "https://card--pick.vercel.app/cards",
-        description: "Card-based browsing experience for picking and exploring cards.",
-        tag: "Product",
-        previewType: "iframe",
-        links: [{label: "Live", href: "https://card--pick.vercel.app/cards"}],
-        tech: ["Cards", "Browse", "UI"]
-      },
-      {
-        name: "Browser Haptics",
-        href: "https://browser-haptics.pages.dev/",
-        description: "Experiments with tactile feedback cues and micro-interactions in the browser.",
-        tag: "Live",
-        previewType: "video",
-        videoSrc: "/public/browser-haptics-preview.mp4",
-        links: [{label: "Live", href: "https://browser-haptics.pages.dev/"}, {label: "Repo", href: "https://github.com/vidhanm/browser-haptics"}],
-        tech: ["Web APIs", "Haptics", "Interaction"]
-      }
-    ];
-
-    const tagColors = {
-      Commercial: {bg: "bg-[#f27a1a]", border: "border-[#f27a1a]"},
-      Video: {bg: "bg-[#ec1c5f]", border: "border-[#ec1c5f]"},
-      Repo: {bg: "bg-[#2e88eb]", border: "border-[#2e88eb]"},
-      Live: {bg: "bg-[#34b819]", border: "border-[#34b819]"},
-      Learning: {bg: "bg-[#9d4edd]", border: "border-[#9d4edd]"},
-      Technical: {bg: "bg-[#00bfff]", border: "border-[#00bfff]"},
-      Product: {bg: "bg-[#ff006e]", border: "border-[#ff006e]"}
-    };
-
-    const grid = document.getElementById('projects-grid');
-    projects.forEach(project => {
-      const colors = tagColors[project.tag] || {bg: "bg-black", border: "border-black"};
-      const targetLink = project.links.find(l => l.label === 'Live')?.href || 
-                         project.links.find(l => l.label === 'Repo')?.href || 
-                         project.links.find(l => l.label === 'Video')?.href || 
-                         project.href;
-
-      const previewHtml = project.previewType === "iframe" 
-        ? `<iframe src="${project.href}" title="${project.name}" class="absolute inset-0 h-full w-full border-0 bg-white" loading="lazy"></iframe>`
-        : project.previewType === "video"
-        ? `<video class="absolute inset-0 h-full w-full object-cover" src="${project.videoSrc}" autoplay loop muted playsinline preload="metadata"></video>`
-        : `<div class="absolute inset-0 flex flex-col justify-between bg-white p-6 text-black"><div><span class="border-[2px] border-black bg-black px-3 py-1 text-white text-[11px] font-semibold uppercase">Repo only</span></div><div class="border-[3px] border-black bg-white p-5 shadow-[4px_4px_0px_rgba(0,0,0,0.2)]"><p class="text-xs font-semibold uppercase tracking-[0.25em] text-black">Project snapshot</p><h4 class="mt-2 text-2xl font-black tracking-tight text-black">${project.name}</h4><p class="mt-2 max-w-md text-sm leading-6 text-black">${project.description}</p><div class="mt-4 text-sm text-gray-600">${project.tech.slice(0, 3).join(" · ")}</div></div></div>`;
-
-      const linksHtml = project.links.map(link => `<a href="${link.href}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 border-[2px] border-black bg-black px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white transition-all hover:bg-white hover:text-black">
-        ${link.label}
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h10v10M7 17L17 7"/></svg>
-      </a>`).join('');
-
-      grid.innerHTML += `
-        <article class="flip-card-scene" style="height: 360px;">
-          <div class="flip-card-inner border-[3px] border-black shadow-[8px_8px_0px_rgba(0,0,0,0.2)] transition-shadow duration-200 hover:shadow-[12px_12px_0px_rgba(0,0,0,0.3)]">
-            <div class="flip-card-front flex flex-col bg-white">
-              <div class="flex items-center justify-between border-b-[3px] border-black bg-white px-4 py-3">
-                <div class="flex items-center gap-2">
-                  <a href="${targetLink}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold tracking-tight text-black hover:underline decoration-2">${project.name}</a>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" class="flip-info-btn" aria-label="Show project info" title="Show info">i</button>
-                  <span class="${colors.border} ${colors.bg} border-[2px] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">${project.tag}</span>
-                </div>
-              </div>
-              <div class="relative flex-1 overflow-hidden border-b-[3px] border-black bg-black">
-                ${previewHtml}
-                <!-- Click overlay to capture clicks and show pointer cursor, bypassing iframe cross-origin block -->
-                <a href="${targetLink}" target="_blank" rel="noopener noreferrer" class="absolute inset-0 z-10 cursor-pointer block" aria-label="Open ${project.name}"></a>
-              </div>
-            </div>
-            <div class="flip-card-back flex flex-col bg-white">
-              <div class="flex items-center justify-between border-b-[3px] border-black bg-white px-4 py-3">
-                <a href="${targetLink}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold tracking-tight text-black hover:underline decoration-2">${project.name}</a>
-                <div class="flex items-center gap-2">
-                  <button type="button" class="flip-info-btn active" aria-label="Close project info" title="Close">×</button>
-                  <span class="${colors.border} ${colors.bg} border-[2px] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">${project.tag}</span>
-                </div>
-              </div>
-              <div class="flex flex-1 flex-col justify-between overflow-auto p-5">
-                <div class="space-y-5">
-                  <div>
-                    <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-400">About</p>
-                    <p class="text-[13px] leading-6 text-black">${project.description}</p>
-                  </div>
-                  <div>
-                    <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-400">Tech Stack</p>
-                    <div class="flex flex-wrap gap-2">
-                      ${project.tech.map(t => `<span class="border-[2px] border-black bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-black">${t}</span>`).join('')}
-                    </div>
-                  </div>
-                </div>
-                <div class="mt-4 flex flex-wrap items-center gap-2 border-t-[2px] border-black pt-4">
-                  ${linksHtml}
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      `;
-    });
-
-    // Flip card event listeners
-    document.querySelectorAll('.flip-card-scene').forEach((scene) => {
-      const infoButtons = scene.querySelectorAll('.flip-info-btn');
-      infoButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          scene.classList.toggle('is-flipped');
-        });
-      });
-    });
-  </script>
+      <p class="tech">Vue, Flask, SQLite, TypeScript</p>
+      <p class="go"><a class="solid" href="https://coincraft-two.vercel.app/" target="_blank" rel="noopener">Visit</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-browser-haptics" inert>
+      <h2 tabindex="-1">Browser Haptics</h2>
+      <p>Apple made a film trailer vibrate in sync with an F1 car. This video player tries the same thing in a browser.</p>
+      <div class="plate" data-name="Browser Haptics">
+        <img src="/watch/assets/shots/browser-haptics.webp" width="1280" height="800" alt="The Browser Haptics home page" loading="lazy">
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">Web Vibration API, Interaction</p>
+      <p class="go"><a class="solid" href="https://browser-haptics.pages.dev/" target="_blank" rel="noopener">Visit</a><a href="https://github.com/vidhanm/browser-haptics" target="_blank" rel="noopener">Repo</a><a href="/blog/browser-haptics/">Read the story</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-100-days-of-cuda" inert>
+      <h2 tabindex="-1">100 Days of CUDA</h2>
+      <p>A learning log of CUDA practice and experiments.</p>
+      <div class="plate" data-name="100 Days of CUDA">
+        <img src="/watch/assets/shots/100daysofcuda.webp" width="1280" height="800" alt="The 100 Days of CUDA home page" loading="lazy">
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">CUDA, GPU</p>
+      <p class="go"><a class="solid" href="https://100daysofcuda.vercel.app/" target="_blank" rel="noopener">Visit</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-iitm-quizzes" inert>
+      <h2 tabindex="-1">IITM Quizzes</h2>
+      <p>Quizzes for IIT Madras students. An LLM explains each answer.</p>
+      <div class="plate" data-name="IITM Quizzes">
+        <dl class="facts"><div><dt>explains each answer</dt><dd>LLM</dd></div><div><dt>deploys from GitHub Actions</dt><dd>CI</dd></div><div><dt>ships it</dt><dd>Docker</dd></div></dl>
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">React, Flask, Go, SQLite</p>
+      <p class="go"><a class="solid" href="https://github.com/vidhanm/IITM-quizzes" target="_blank" rel="noopener">Repo</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-ml-flashcards" inert>
+      <h2 tabindex="-1">ML Flashcards</h2>
+      <p>Flashcards that prepare you for a machine learning interview.</p>
+      <div class="plate" data-name="ML Flashcards">
+        <img src="/watch/assets/shots/ml-flashcards.webp" width="1280" height="800" alt="The ML Flashcards home page" loading="lazy">
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">Machine learning, Web app</p>
+      <p class="go"><a class="solid" href="https://ml-flashcards.vercel.app/" target="_blank" rel="noopener">Visit</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-card-pick" inert>
+      <h2 tabindex="-1">Card Pick</h2>
+      <p>Recommends a credit card. The same answers always give the same card, from a database of 145.</p>
+      <div class="plate" data-name="Card Pick">
+        <img src="/watch/assets/shots/card-pick.webp" width="1280" height="800" alt="The Card Pick home page" loading="lazy">
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">Recommendation engine, Search</p>
+      <p class="go"><a class="solid" href="https://card--pick.vercel.app/cards" target="_blank" rel="noopener">Visit</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-household-services" inert>
+      <h2 tabindex="-1">Household Services</h2>
+      <p>Household services on demand. It verifies documents, and gives professionals and admins their own dashboards.</p>
+      <div class="plate" data-name="Household Services">
+        <dl class="facts"><div><dt>faster API with Redis</dt><dd>25%</dd></div><div><dt>role-based access</dt><dd>JWT</dd></div><div><dt>monitors the services</dt><dd>Celery</dd></div></dl>
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">Vue, Flask, Redis, Celery</p>
+      <p class="go"><a class="solid" href="https://github.com/vidhanm/Household-Services-Application" target="_blank" rel="noopener">Repo</a><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+    <article class="sheet project" id="project-talkbook" inert>
+      <h2 tabindex="-1">TalkBook</h2>
+      <p>A landing page for a conversational product.</p>
+      <div class="plate" data-name="TalkBook">
+        <dl class="facts"><div><dt>landing page</dt><dd>Commercial</dd></div></dl>
+        <canvas class="frame" aria-hidden="true"></canvas><canvas class="slab" aria-hidden="true"></canvas>
+        <button class="cut" type="button">Cut it open</button>
+      </div>
+      <p class="tech">Landing page, Messaging</p>
+      <p class="go"><button class="wheel" type="button">Remove this wheel</button><button class="all" type="button">All projects</button></p>
+    </article>
+<div id="secret" class="sheet" inert>
+  <h2 tabindex="-1">The name's Mertiya. Vidhan Mertiya.</h2>
+  <p>You found 00:07. Few people do. Your next mission: tell me what we should build.</p>
+  <p class="go"><a class="solid" href="mailto:vidhanmertiya.vm@gmail.com?subject=I%20found%2000%3A07">Accept the mission</a><button id="leave" type="button">Back to the watch</button></p>
+</div>
+<nav id="rail" aria-label="The day">
+  <ol><li data-section="training"><a href="#training" data-stop="1" aria-label="06:00, Education"><i></i><span>Education</span></a></li><li data-section="record"><a href="#record" data-stop="2" aria-label="09:00, Work"><i></i><span>Work</span></a></li><li data-section="missions"><a href="#missions" data-stop="3" aria-label="12:00, Projects"><i></i><span>Projects</span></a></li><li data-section="intel"><a href="#intel" data-stop="4" aria-label="22:30, GitHub"><i></i><span>GitHub</span></a></li><li data-section="offduty"><a href="#offduty" data-stop="5" aria-label="23:00, Off duty"><i></i><span>Off duty</span></a></li><li data-section="contact"><a href="#contact" data-stop="6" aria-label="00:00, Contact"><i></i><span>Contact</span></a></li></ol>
+  <output id="now" aria-hidden="true"></output>
+</nav>
+<p id="say" class="vh" role="status"></p>
 </body>
 </html>

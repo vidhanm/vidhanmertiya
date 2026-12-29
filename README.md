@@ -28,3 +28,12 @@ Continue building your app on:
 2. Deploy your chats from the v0 interface
 3. Changes are automatically pushed to this repository
 4. Vercel deploys the latest version from this repository
+
+## The watch (home page)
+
+`index.html` and `js/watch.js` are build output. Edit the files in `watch/`, then run `npm run watch:build`.
+
+- `watch/src/data.js`: every fact on the page. Change your projects and jobs here.
+- `watch/src/journey.js`: the 24-hour day. Each stop has an hour.
+- `watch/model/watch.py`: the 3D model. Run it with Blender, then run `watch/model/compress.sh <out_dir>`.
+- `classic/index.html`: the earlier home page.

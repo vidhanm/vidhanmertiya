@@ -1,1 +1,4 @@
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+
+# Short clips of the watch page are small. They stay out of LFS, because Vercel serves LFS pointers as text.
+watch/assets/**/*.mp4 !filter !diff !merge -text

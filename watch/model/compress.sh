@@ -1,0 +1,7 @@
+#!/bin/sh
+# Compresses the Blender export. Normals keep 16 bits, because polished steel shows every error.
+set -e
+cd "$(dirname "$0")/.."
+npx --yes @gltf-transform/cli@4 weld "$1/watch.glb" "$1/welded.glb"
+npx --yes @gltf-transform/cli@4 meshopt "$1/welded.glb" assets/watch.glb --level high --quantize-position 16 --quantize-normal 16
+cp "$1/gears.json" src/gears.json
